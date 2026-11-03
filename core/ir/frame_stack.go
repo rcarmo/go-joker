@@ -1,6 +1,9 @@
 package ir
 
-import "sync"
+import (
+	"reflect"
+	"sync"
+)
 
 type frame struct {
 	PC       int
@@ -15,10 +18,15 @@ type FrameStack[T any] struct {
 	zero     T
 }
 
-var frameStackPools sync.Map // map[int]*sync.Pool keyed by slot size
+type frameStackPoolKey struct {
+	slots   int
+	element reflect.Type
+}
+
+var frameStackPools sync.Map // keyed by BOTH element type and slot size
 
 func poolFor[T any](slotSize int) *sync.Pool {
-	pool, _ := frameStackPools.LoadOrStore(slotSize, &sync.Pool{})
+	pool, _ := frameStackPools.LoadOrStore(frameStackPoolKey{slotSize, reflect.TypeFor[T]()}, &sync.Pool{})
 	return pool.(*sync.Pool)
 }
 

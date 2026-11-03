@@ -354,6 +354,29 @@ func evalSeq(exprs []Expr, env *LocalEnv) []coretypes.Object {
 	return res
 }
 
+// evalCollectionReduceCall is entered only for the supported two/three-argument
+// reduction dispatch shapes. A collection/reducer eligibility miss must reuse
+// these operands, not return to expression evaluation and replay their effects.
+func evalCollectionReduceCall(callable coretypes.Callable, expr *CallExpr, env *LocalEnv) coretypes.Object {
+	var operands [3]coretypes.Object
+	for i, arg := range expr.args {
+		operands[i] = Eval(arg, env)
+	}
+	args := operands[:len(expr.args)]
+	if reducer, ok := args[0].(coretypes.Callable); ok {
+		if coll, ok := args[len(args)-1].(coretypes.Reduce); ok {
+			if len(args) == 3 {
+				return coll.ReduceInit(reducer, args[1])
+			}
+			return coll.Reduce(reducer)
+		}
+	}
+	if fn, ok := callable.(*Fn); ok {
+		return irDispatchFnCall(fn, args)
+	}
+	return callable.Call(args)
+}
+
 func (expr *CallExpr) Eval(env *LocalEnv) coretypes.Object {
 	if result, ok := evalReducePipelineFast(expr, env); ok {
 		return result
@@ -371,22 +394,11 @@ func (expr *CallExpr) Eval(env *LocalEnv) coretypes.Object {
 	}
 	switch callable := callable.(type) {
 	case Proc:
+		if !canonicalCoreProc(callable) {
+			return callable.Call(evalSeq(expr.args, env))
+		}
 		if callable.Name == "procReduce" && (len(expr.args) == 2 || len(expr.args) == 3) {
-			f := Eval(expr.args[0], env)
-			if fn, ok := f.(coretypes.Callable); ok {
-				if len(expr.args) == 3 {
-					init := Eval(expr.args[1], env)
-					coll := Eval(expr.args[2], env)
-					if r, ok := coll.(coretypes.Reduce); ok {
-						return r.ReduceInit(fn, init)
-					}
-				} else {
-					coll := Eval(expr.args[1], env)
-					if r, ok := coll.(coretypes.Reduce); ok {
-						return r.Reduce(fn)
-					}
-				}
-			}
+			return evalCollectionReduceCall(callable, expr, env)
 		}
 		switch len(expr.args) {
 		case 0:
@@ -645,21 +657,7 @@ func (expr *CallExpr) Eval(env *LocalEnv) coretypes.Object {
 		}
 	case *Fn:
 		if (len(expr.args) == 2 || len(expr.args) == 3) && callable == builtinReduceFn {
-			f := Eval(expr.args[0], env)
-			if fn, ok := f.(coretypes.Callable); ok {
-				if len(expr.args) == 3 {
-					init := Eval(expr.args[1], env)
-					coll := Eval(expr.args[2], env)
-					if r, ok := coll.(coretypes.Reduce); ok {
-						return r.ReduceInit(fn, init)
-					}
-				} else {
-					coll := Eval(expr.args[1], env)
-					if r, ok := coll.(coretypes.Reduce); ok {
-						return r.Reduce(fn)
-					}
-				}
-			}
+			return evalCollectionReduceCall(callable, expr, env)
 		}
 		switch len(expr.args) {
 		case 0:
@@ -6130,20 +6128,39 @@ type nativeIntFn3 func(a, b, c int) int
 
 // nativeRecursiveEntry holds a compiled native fn for a specific arity.
 var nativeCanonicalVars = map[*Var]*Fn{}
+var nativeCanonicalChecks []struct {
+	vr    *Var
+	value *Fn
+}
+var nativePrimitiveDeps []*Var
 
 func init() {
+	// High-level arithmetic wrappers remain identical when their low-level
+	// primitive Vars are rebound. Cached native/IR helpers must notice both.
+	for _, name := range []string{"add__", "subtract__", "multiply__", "divide__", "rem__", "inc__", "dec__", "lt__", "lte__", "gt__", "gte__", "=__", "zero?__", "get__", "assoc__", "conj__", "first__", "str__", "count__", "nth__", "int__", "subs__"} {
+		if v := GLOBAL_ENV.CoreNamespace.Resolve(name); v != nil {
+			nativePrimitiveDeps = append(nativePrimitiveDeps, v)
+		}
+	}
 	for _, vr := range GLOBAL_ENV.CoreNamespace.mappings {
 		if coreVarToProcName(vr) != "" {
 			if fn, ok := vr.Value.(*Fn); ok {
 				nativeCanonicalVars[vr] = fn
+				nativeCanonicalChecks = append(nativeCanonicalChecks, struct {
+					vr    *Var
+					value *Fn
+				}{vr, fn})
 			}
 		}
 	}
 }
 
 func nativeCoreBindingsUnchanged() bool {
-	for vr, value := range nativeCanonicalVars {
-		if vr.Value != value {
+	if !coreDependenciesUnchanged(nativePrimitiveDeps) {
+		return false
+	}
+	for _, check := range nativeCanonicalChecks {
+		if check.vr.Value != check.value {
 			return false
 		}
 	}
@@ -6168,6 +6185,9 @@ func tryNativeRecursive(fn *Fn) *nativeRecursiveEntry {
 		if entry == nativeRecursiveFailed {
 			return nil
 		}
+		if !nativeCoreBindingsUnchanged() {
+			return nil
+		}
 		for vr, value := range entry.dependencies {
 			if vr.Value != value {
 				return nil
@@ -6176,6 +6196,9 @@ func tryNativeRecursive(fn *Fn) *nativeRecursiveEntry {
 		return entry
 	}
 
+	if !nativeCoreBindingsUnchanged() {
+		return nil
+	}
 	entry := compileNativeRecursive(fn)
 	if entry == nil {
 		nativeRecursiveCache.Store(fn, nativeRecursiveFailed)
@@ -8603,6 +8626,12 @@ func (c *irCompiler) compileCall(expr *CallExpr, isLast bool) bool {
 
 // coreVarToProcName maps well-known core Vars to internal proc names.
 func coreVarToProcName(vr *Var) string {
+	if vr == nil {
+		return ""
+	}
+	if builtinCoreValues != nil && !numericPrimitiveEqual(builtinCoreValues[vr], vr.Value) {
+		return ""
+	}
 	if vr.ns == nil || vr.ns != GLOBAL_ENV.CoreNamespace {
 		return ""
 	}
@@ -8730,6 +8759,9 @@ var wasmFnFail = &WasmProgram{}
 
 // wasmGetFn retrieves or compiles a WASM program for a Fn.
 func wasmGetFn(fn *Fn) *WasmProgram {
+	if !nativeCoreBindingsUnchanged() {
+		return nil
+	}
 	if len(fn.fnExpr.arities) != 1 {
 		return nil
 	}
@@ -14262,7 +14294,7 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 					}
 				}
 				// Try IR
-				if prog := irCompileFn(fn); prog != nil {
+				if prog := irCompileFn(fn); prog != nil && nativeCoreBindingsUnchanged() {
 					if result := irExec(prog, args); result != nil {
 						clearArgs(args)
 						RT.popFrame()
@@ -14288,7 +14320,7 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 						}
 					}
 					// Try IR compilation
-					if prog := irCompileFn(fn); prog != nil {
+					if prog := irCompileFn(fn); prog != nil && nativeCoreBindingsUnchanged() {
 						if result := irExec(prog, args); result != nil {
 							return result
 						}

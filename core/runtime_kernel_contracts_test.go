@@ -5037,3 +5037,193 @@ func TestPublicTypeNamedReduceExecutesUserFunction(t *testing.T) {
 	requireInt(t, evalTestScript(t, `(joker.core/reduce + [1 2 3])`), 6)
 	requireInt(t, evalTestScript(t, `(let [saved joker.core/reduce] (saved + 0 [1 2 3]))`), 6)
 }
+
+// A local alias bypasses AST pipeline fusion so these tests exercise collection
+// dispatch itself, including misses that must resume with the evaluated operands.
+func TestCollectionReduceShortcutEvaluatesOperandsOnce(t *testing.T) {
+	for _, tc := range []struct{ name, source, want string }{
+		{"fn-two-list", `(let [r joker.core/reduce events (atom []) result (r (do (swap! events conj :f) +) (do (swap! events conj :coll) '(1 2)))] (str result "|" @events))`, "3|[:f :coll]"},
+		{"fn-three-list", `(let [r joker.core/reduce events (atom []) result (r (do (swap! events conj :f) +) (do (swap! events conj :init) 0) (do (swap! events conj :coll) '(1 2)))] (str result "|" @events))`, "3|[:f :init :coll]"},
+		{"fn-three-nil", `(let [r joker.core/reduce events (atom []) result (r (do (swap! events conj :f) +) (do (swap! events conj :init) 7) (do (swap! events conj :coll) nil))] (str result "|" @events))`, "7|[:f :init :coll]"},
+		{"fn-invalid-reducer-empty", `(let [r joker.core/reduce events (atom []) result (r (do (swap! events conj :f) 42) (do (swap! events conj :init) 7) (do (swap! events conj :coll) nil))] (str result "|" @events))`, "7|[:f :init :coll]"},
+		{"proc-miss", `(let [r joker.core/reduce__ events (atom [])] (try (r (do (swap! events conj :f) +) (do (swap! events conj :init) 0) (do (swap! events conj :coll) '(1 2))) (catch Error e nil)) (str @events))`, "[:f :init :coll]"},
+		{"proc-invalid-reducer", `(let [r joker.core/reduce__ events (atom [])] (try (r (do (swap! events conj :f) 42) (do (swap! events conj :coll) [1 2])) (catch Error e nil)) (str @events))`, "[:f :coll]"},
+		{"collection-throw", `(let [r joker.core/reduce events (atom [])] (try (r (do (swap! events conj :f) +) (do (swap! events conj :init) 0) (do (swap! events conj :coll) (throw (ex-info "coll" {})))) (catch Error e nil)) (str @events))`, "[:f :init :coll]"},
+		{"fn-fast-vector", `(let [r joker.core/reduce events (atom []) result (r (do (swap! events conj :f) +) (do (swap! events conj :init) 0) (do (swap! events conj :coll) [1 2]))] (str result "|" @events))`, "3|[:f :init :coll]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) { requireString(t, evalTestScript(t, tc.source), tc.want) })
+	}
+}
+
+func TestRuntimeAuditPipelineEffectsAndIdentity(t *testing.T) {
+	cases := []struct{ source, want string }{
+		{`(let [e (atom []) r (reduce (do (swap! e conj :rf) +) (do (swap! e conj :init) 0) (do (swap! e conj :coll) [1 2]))] (str r "|" @e))`, `3|[:rf :init :coll]`},
+		{`(let [e (atom []) r (reduce + 0 (map (do (swap! e conj :map) inc) (range (do (swap! e conj :range) 3))))] (str r "|" @e))`, `6|[:map :range]`},
+		{`(let [e (atom []) r (reduce + 0 (take (do (swap! e conj :take) 2) (map (do (swap! e conj :map) inc) (range (do (swap! e conj :range) 3)))))] (str r "|" @e))`, `3|[:take :map :range]`},
+		{`(let [e (atom []) r (reduce + 0 (map (do (swap! e conj :map) inc) [1 2]))] (str r "|" @e))`, `5|[:map]`},
+		{`(let [reduce (fn [f xs] 99)] (str (reduce + (map inc (range 3)))))`, `99`},
+		{`(let [even? (fn [x] true)] (str (reduce + 0 (filter even? (range 4)))))`, `6`},
+	}
+	for i, tc := range cases {
+		t.Run(strconv.Itoa(i), func(t *testing.T) { requireString(t, evalTestScript(t, tc.source), tc.want) })
+	}
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	ns := GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "runtime-audit-shadow"))
+	ns.ReferAll(GLOBAL_ENV.CoreNamespace)
+	delete(ns.mappings, STRINGS.Intern("reduce"))
+	delete(ns.mappings, STRINGS.Intern("+"))
+	GLOBAL_ENV.SetCurrentNamespace(ns)
+	requireInt(t, evalTestScript(t, `(do (def reduce (fn [f xs] 99)) (reduce joker.core/+ (map inc (range 3))))`), 99)
+	requireInt(t, evalTestScript(t, `(do (def + (fn [a b] 17)) (joker.core/reduce + 0 (range 3)))`), 17)
+}
+
+func TestRuntimeAuditTakeCompletionAndPredicate(t *testing.T) {
+	for _, tc := range []struct{ source, want string }{
+		{`(str (transduce (comp (take 3) (take 1)) + 0 [1 2 3 4]))`, `1`},
+		{`(let [e (atom []) result (transduce (comp (map (fn [x] (swap! e conj x) x)) (take 1) (filter (fn [x] false))) + 0 [1 2 3])] (str result "|" @e))`, `0|[1]`},
+		{`(let [e (atom []) xf (comp (take 3) (take 1))] (str (transduce xf + 0 (range 1 5)) ":" (transduce xf + 0 (range 1 5))))`, `1:1`},
+		{`(let [e (atom 0)] (str (try (transduce (map identity) (completing + (fn [x] (swap! e inc) (throw (ex-info "completion" {:k 7})))) 0 [1]) (catch Error x (:k (ex-data x)))) ":" @e))`, `7:1`},
+		{`(str (try (transduce (filter even?) + 0 [2.0]) (catch Error e :error)))`, `:error`},
+	} {
+		requireString(t, evalTestScript(t, tc.source), tc.want)
+	}
+}
+
+func TestRuntimeAuditRangeAndPromotion(t *testing.T) {
+	max := int(^uint(0) >> 1)
+	min := -max - 1
+	for _, r := range []*IntRange{NewIntRange(max-1, max, 2), NewIntRange(min+1, min, -2)} {
+		if n := r.Count(); n != 1 {
+			t.Fatalf("Count=%d", n)
+		}
+		s := r.Seq()
+		if s.IsEmpty() || !s.Rest().IsEmpty() {
+			t.Fatal("range wraps instead of terminating")
+		}
+	}
+	source := fmt.Sprintf(`(str (reduce + %d (range 1 3)))`, max)
+	want := new(big.Int).Add(big.NewInt(int64(max)), big.NewInt(3)).String() + "N"
+	requireString(t, evalTestScript(t, source), want)
+	source = fmt.Sprintf(`(str (transduce (map identity) + %d [1 2]))`, max)
+	requireString(t, evalTestScript(t, source), want)
+}
+
+func TestRuntimeAuditDependencyAndHostProcIdentity(t *testing.T) {
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	ns := GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "runtime-audit-procs"))
+	ns.ReferAll(GLOBAL_ENV.CoreNamespace)
+	GLOBAL_ENV.SetCurrentNamespace(ns)
+	vr := ns.Intern(coretypes.MakeSymbol(STRINGS.Intern, "forged"))
+	vr.Value = Proc{Name: "procAdd", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.Int{I: 99} }}
+	requireInt(t, evalTestScript(t, `(forged 1 2)`), 99)
+	requireInt(t, evalTestScript(t, `(reduce forged 0 (range 3))`), 99)
+	requireInt(t, evalTestScript(t, `(transduce (map identity) forged 0 [1 2])`), 99)
+	add := GLOBAL_ENV.CoreNamespace.Resolve("add__")
+	saved := add.Value
+	defer func() { add.Value = saved }()
+	add.Value = Proc{Name: "not-add", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.Int{I: 71} }}
+	requireInt(t, evalTestScript(t, `(reduce + 0 (range 2))`), 71)
+	add.Value = saved
+	bit := GLOBAL_ENV.CoreNamespace.Resolve("bit-and__")
+	savedBit := bit.Value
+	defer func() { bit.Value = savedBit }()
+	bit.Value = Proc{Name: "not-bit-and", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.Int{I: 0} }}
+	requireInt(t, evalTestScript(t, `(transduce (filter even?) + 0 [1 3])`), 4)
+}
+
+func TestRuntimeAuditPureFusionAndDemandContracts(t *testing.T) {
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	ns := GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "runtime-audit-pure-demand"))
+	// Cover the later standard-library wrapper installation too, not only init.
+	maybeOverrideSeqOps()
+	ns.ReferAll(GLOBAL_ENV.CoreNamespace)
+	GLOBAL_ENV.SetCurrentNamespace(ns)
+	expr := compileTestExpr(t, `(reduce + 0 (map (fn [x] (* x x)) (filter even? (range 10))))`)
+	call, ok := expr.(*CallExpr)
+	if !ok {
+		t.Fatalf("%T", expr)
+	}
+	got, used := evalReducePipelineFast(call, nil)
+	if !used {
+		t.Fatal("valid pure fusion was disabled")
+	}
+	requireInt(t, got, 120)
+	requireString(t, evalTestScript(t, `(let [n (atom 0) e (eduction (map (fn [x] (swap! n inc) x)) [1 2]) before @n] (doall e) (doall e) (str before ":" @n))`), "2:2")
+	requireString(t, evalTestScript(t, `(let [n (atom 0) s (sequence (map (fn [x] (swap! n inc) x)) [1 2])] (str @n ":" (first s)))`), "2:1")
+	requireString(t, evalTestScript(t, `(let [n (atom 0) s (lazy-seq (swap! n inc) (list 1))] (sequence s) (str @n))`), "0")
+	requireString(t, evalTestScript(t, `(str (try (eduction (map (fn [x] (throw (ex-info "eager" {})))) [1]) (catch Error e :error)))`), ":error")
+}
+
+func TestRuntimeAuditRangeBoundariesAndNumericTypes(t *testing.T) {
+	max := coretypes.MaxInt
+	min := coretypes.MinInt
+	for _, tc := range []struct{ start, end, step, count int }{{max - 1, max, 2, 1}, {min + 1, min, -2, 1}, {0, min, min, 1}, {max, min, min, 2}, {4, 2, 1, 0}, {2, 4, -1, 0}} {
+		r := NewIntRange(tc.start, tc.end, tc.step)
+		if r.Count() != tc.count {
+			t.Fatalf("%+v count %d", tc, r.Count())
+		}
+		seq := r.Seq()
+		n := 0
+		for !seq.IsEmpty() && n < 4 {
+			n++
+			seq = seq.Rest()
+		}
+		if n != tc.count || !seq.IsEmpty() {
+			t.Fatalf("%+v iterated %d", tc, n)
+		}
+	}
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("unrepresentable count did not fail")
+			}
+		}()
+		NewIntRange(min, max, 1).Count()
+	}()
+	for _, source := range []string{
+		fmt.Sprintf(`(reduce * -1 (range %d %d))`, min, min+1),
+		fmt.Sprintf(`(transduce (map identity) * -1 [%d])`, min),
+		fmt.Sprintf(`(reduce + 0 (map (fn [x] (* x x)) (range %d %d)))`, max-1, max),
+	} {
+		if got := evalTestScript(t, source); reflect.TypeOf(got) != reflect.TypeOf((*coretypes.BigInt)(nil)) {
+			t.Fatalf("expected promoted BigInt: %s got %T %v", source, got, got)
+		}
+	}
+	requireString(t, evalTestScript(t, `(str (take 3 (range 0 1 0)))`), "(0 0 0)")
+	for _, value := range []string{"nil", `"x"`, "2.0", "2N"} {
+		actual := evalTestScript(t, `(let [v `+value+`] (= (try (even? v) (catch Error e :error)) (try (transduce (filter even?) (completing (fn [a x] (even? x))) nil [v]) (catch Error e :error))))`)
+		requireBool(t, actual, true)
+	}
+}
+
+func TestRuntimeAuditFusionConstructionAndAssocFallback(t *testing.T) {
+	requireString(t, evalTestScript(t, `(let [e (atom [])] (reduce + 0 (map (let [_ (swap! e conj :outer)] (fn [x] (* x x))) (map (let [_ (swap! e conj :inner)] (fn [x] (* x x))) (range 1 3)))) (str @e))`), "[:outer :inner]")
+	requireInt(t, evalTestScript(t, `(reduce + 0 (take 0 (map (fn [x] (* x x)) (range 10))))`), 0)
+	source := fmt.Sprintf(`(reduce (fn [m i] (assoc m i (* i i))) {} (range %d %d))`, coretypes.MaxInt-1, coretypes.MaxInt)
+	result := evalTestScript(t, source).(coretypes.Map)
+	ok, value := result.Get(coretypes.Int{I: coretypes.MaxInt - 1})
+	if !ok {
+		t.Fatal("map key lost")
+	}
+	if _, ok := value.(*coretypes.BigInt); !ok {
+		t.Fatalf("map value did not promote: %T", value)
+	}
+	requireString(t, evalTestScript(t, `(str (reduce (fn [m i] (assoc m m i)) {} (range 1)))`), "{{} 0}")
+}
+
+func TestRuntimeAuditCachedNativePrimitiveRebinding(t *testing.T) {
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	ns := GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "runtime-audit-native-deps"))
+	ns.ReferAll(GLOBAL_ENV.CoreNamespace)
+	GLOBAL_ENV.SetCurrentNamespace(ns)
+	requireInt(t, evalTestScript(t, `(do (def audit-native (fn f [n] (if (= n 0) 0 (+ 1 (f (dec n)))))) (audit-native 3))`), 3)
+	v := GLOBAL_ENV.CoreNamespace.Resolve("add__")
+	old := v.Value
+	defer func() { v.Value = old }()
+	v.Value = Proc{Name: "audit-add", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.Int{I: 71} }}
+	requireInt(t, evalTestScript(t, `(audit-native 3)`), 71)
+}

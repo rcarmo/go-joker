@@ -276,4 +276,9 @@ func maybeOverrideSeqOps() {
 		}
 		return takeOrig.Call(args)
 	}}
+	// The later standard-library setup installs these wrappers after the initial
+	// transducer compatibility layer. Register only these actual runtime values.
+	for _, v := range []*Var{mapVr, filterVr, takeVr} {
+		builtinCompatValues.Store(v, v.Value)
+	}
 }

@@ -8,8 +8,6 @@ import (
 	corecollections "github.com/rcarmo/go-joker/v42/core/types/collections"
 )
 
-var hotReducerFnCache sync.Map // *Fn -> reducer proc name string
-
 // IntRange represents a range of integers [start, end) with step.
 // It implements coretypes.Reduce for fast numeric reduction.
 type IntRange struct {
@@ -58,7 +56,7 @@ func (r *IntRange) chunkedSeqFrom(cur int) coretypes.Seq {
 	v := cur
 	for len(buf) < 32 && r.contains(v) {
 		buf = append(buf, coretypes.Int{I: v})
-		v += r.step
+		v = r.nextOrEnd(v)
 	}
 	chunk := &corecollections.ArrayChunk{Arr: buf, Off: 0, End: len(buf)}
 	var rest coretypes.Seq
@@ -71,24 +69,35 @@ func (r *IntRange) chunkedSeqFrom(cur int) coretypes.Seq {
 }
 
 func (r *IntRange) Count() int {
-	if r.step > 0 {
-		n := (r.end - r.start + r.step - 1) / r.step
-		if n < 0 {
-			return 0
-		}
-		return n
-	}
-	if r.step < 0 {
-		n := (r.start - r.end - r.step - 1) / (-r.step)
-		if n < 0 {
-			return 0
-		}
-		return n
-	}
 	if r.step == 0 {
 		panic(coretypes.RuntimeError("range: step must not be 0"))
 	}
-	return 0
+	if r.isEmpty() {
+		return 0
+	}
+	var distance, stride uint
+	if r.step > 0 {
+		distance = uint(r.end) - uint(r.start)
+		stride = uint(r.step)
+	} else {
+		distance = uint(r.start) - uint(r.end)
+		stride = 0 - uint(r.step)
+	}
+	n := distance / stride
+	if distance%stride != 0 {
+		n++
+	}
+	if n > uint(coretypes.MaxInt) {
+		panic(coretypes.RuntimeError("range count exceeds maximum Int"))
+	}
+	return int(n)
+}
+func (r *IntRange) nextOrEnd(current int) int {
+	next, ok := rangeNext(current, r.step)
+	if !ok {
+		return r.end
+	}
+	return next
 }
 
 func (r *IntRange) Reduce(f coretypes.Callable) coretypes.Object {
@@ -99,7 +108,7 @@ func (r *IntRange) Reduce(f coretypes.Callable) coretypes.Object {
 		return result
 	}
 	acc := coretypes.Object(coretypes.Int{I: r.start})
-	for i := r.start + r.step; r.contains(i); i += r.step {
+	for i := r.nextOrEnd(r.start); r.contains(i); i = r.nextOrEnd(i) {
 		acc = call2(f, acc, coretypes.Int{I: i})
 		if corert.IsReduced(acc) {
 			return corert.DerefReduced(acc)
@@ -113,7 +122,7 @@ func (r *IntRange) ReduceInit(f coretypes.Callable, init coretypes.Object) coret
 		return result
 	}
 	acc := init
-	for i := r.start; r.contains(i); i += r.step {
+	for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
 		acc = call2(f, acc, coretypes.Int{I: i})
 		if corert.IsReduced(acc) {
 			return corert.DerefReduced(acc)
@@ -130,107 +139,75 @@ func (r *IntRange) contains(i int) bool {
 	return (r.step > 0 && i < r.end) || (r.step < 0 && i > r.end)
 }
 
-func (r *IntRange) reduceFast(f coretypes.Callable) (coretypes.Object, bool) {
-	name := hotReducerName(f)
+func checkedReducerInt(name string, a, b int) (int, bool) {
 	switch name {
-	case "procAdd", "procunchecked-add", "procunchecked-add-int":
-		acc := r.start
-		for i := r.start + r.step; r.contains(i); i += r.step {
-			acc += i
-		}
-		return coretypes.Int{I: acc}, true
-	case "procMultiply", "procunchecked-multiply", "procunchecked-multiply-int":
-		acc := r.start
-		for i := r.start + r.step; r.contains(i); i += r.step {
-			acc *= i
-		}
-		return coretypes.Int{I: acc}, true
+	case "procAdd":
+		v := a + b
+		return v, !((b > 0 && v < a) || (b < 0 && v > a))
+	case "procMultiply":
+		v := a * b
+		return v, a == 0 || ((a != -1 || b != coretypes.MinInt) && (b != -1 || a != coretypes.MinInt) && v/a == b)
+	case "procunchecked-add", "procunchecked-add-int":
+		return a + b, true
+	case "procunchecked-multiply", "procunchecked-multiply-int":
+		return a * b, true
 	case "procMax":
-		acc := r.start
-		for i := r.start + r.step; r.contains(i); i += r.step {
-			if i > acc {
-				acc = i
-			}
+		if a > b {
+			return a, true
 		}
-		return coretypes.Int{I: acc}, true
+		return b, true
 	case "procMin":
-		acc := r.start
-		for i := r.start + r.step; r.contains(i); i += r.step {
-			if i < acc {
-				acc = i
-			}
+		if a < b {
+			return a, true
 		}
-		return coretypes.Int{I: acc}, true
+		return b, true
 	}
-	return nil, false
+	return 0, false
+}
+func checkedSquare(v coretypes.Int) coretypes.Object {
+	if n, ok := checkedReducerInt("procMultiply", v.I, v.I); ok {
+		return coretypes.Int{I: n}
+	}
+	return coretypes.IntOps{}.Multiply(v, v)
 }
 
+func (r *IntRange) reduceFast(f coretypes.Callable) (coretypes.Object, bool) {
+	if hotReducerName(f) == "" {
+		return nil, false
+	}
+	tail := *r
+	tail.start = r.nextOrEnd(r.start)
+	return tail.reduceInitFast(f, coretypes.Int{I: r.start})
+}
 func (r *IntRange) reduceInitFast(f coretypes.Callable, init coretypes.Object) (coretypes.Object, bool) {
 	if result, ok := r.reduceMapAssocFast(f, init); ok {
 		return result, true
 	}
 	name := hotReducerName(f)
-	switch acc := init.(type) {
-	case coretypes.Int:
-		v := acc.I
-		switch name {
-		case "procAdd", "procunchecked-add", "procunchecked-add-int":
-			for i := r.start; r.contains(i); i += r.step {
-				v += i
-			}
-			return coretypes.Int{I: v}, true
-		case "procMultiply", "procunchecked-multiply", "procunchecked-multiply-int":
-			for i := r.start; r.contains(i); i += r.step {
-				v *= i
-			}
-			return coretypes.Int{I: v}, true
-		case "procMax":
-			for i := r.start; r.contains(i); i += r.step {
-				if i > v {
-					v = i
-				}
-			}
-			return coretypes.Int{I: v}, true
-		case "procMin":
-			for i := r.start; r.contains(i); i += r.step {
-				if i < v {
-					v = i
-				}
-			}
-			return coretypes.Int{I: v}, true
-		}
-	case coretypes.Double:
-		v := acc.D
-		switch name {
-		case "procAdd":
-			for i := r.start; r.contains(i); i += r.step {
-				v += float64(i)
-			}
-			return coretypes.Double{D: v}, true
-		case "procMultiply":
-			for i := r.start; r.contains(i); i += r.step {
-				v *= float64(i)
-			}
-			return coretypes.Double{D: v}, true
-		case "procMax":
-			for i := r.start; r.contains(i); i += r.step {
-				fi := float64(i)
-				if fi > v {
-					v = fi
-				}
-			}
-			return coretypes.Double{D: v}, true
-		case "procMin":
-			for i := r.start; r.contains(i); i += r.step {
-				fi := float64(i)
-				if fi < v {
-					v = fi
-				}
-			}
-			return coretypes.Double{D: v}, true
-		}
+	if name == "" {
+		return nil, false
 	}
-	return nil, false
+	if initial, ok := init.(coretypes.Int); ok {
+		acc := initial.I
+		for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
+			if next, ok := checkedReducerInt(name, acc, i); ok {
+				acc = next
+				continue
+			}
+			// Only this arithmetic operation overflows. Earlier inputs are not replayed.
+			promoted := reduceStepFastByName(f, name, coretypes.Int{I: acc}, coretypes.Int{I: i})
+			for j := r.nextOrEnd(i); r.contains(j); j = r.nextOrEnd(j) {
+				promoted = call2(f, promoted, coretypes.Int{I: j})
+			}
+			return promoted, true
+		}
+		return coretypes.Int{I: acc}, true
+	}
+	acc := init
+	for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
+		acc = reduceStepFastByName(f, name, acc, coretypes.Int{I: i})
+	}
+	return acc, true
 }
 
 func (r *IntRange) reduceMapAssocFast(f coretypes.Callable, init coretypes.Object) (coretypes.Object, bool) {
@@ -262,109 +239,158 @@ func (r *IntRange) reduceMapAssocFast(f coretypes.Callable, init coretypes.Objec
 	if !ok || base.binding.frame != pf || base.binding.index != 0 {
 		return nil, false
 	}
+	if assocUsesAccumulator(call.args[1], pf) || assocUsesAccumulator(call.args[2], pf) {
+		return nil, false
+	}
 	keyFn := compileIntExpr2(call.args[1], nil, pf, &nativeRecursiveEntry{arity: 2})
 	valFn := compileIntExpr2(call.args[2], nil, pf, &nativeRecursiveEntry{arity: 2})
 	if keyFn == nil || valFn == nil {
 		return nil, false
 	}
+	// Only fuse expressions whose primitive bindings retain their original values.
+	if !nativeCoreBindingsUnchanged() {
+		return nil, false
+	}
 	tm := coretypes.MapToTransient(m)
-	for i := r.start; r.contains(i); i += r.step {
-		tm.AssocInPlace(coretypes.Int{I: keyFn(0, i)}, coretypes.Int{I: valFn(0, i)})
+	for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
+		var key, value int
+		overflow := false
+		func() {
+			defer func() {
+				if failure := recover(); failure != nil {
+					if failure != nativeIntegerOverflow {
+						panic(failure)
+					}
+					overflow = true
+				}
+			}()
+			key = keyFn(0, i)
+			value = valFn(0, i)
+		}()
+		if overflow {
+			acc := coretypes.Object(tm.ToPersistent())
+			for j := i; r.contains(j); j = r.nextOrEnd(j) {
+				acc = call2(f, acc, coretypes.Int{I: j})
+				if corert.IsReduced(acc) {
+					return corert.DerefReduced(acc), true
+				}
+			}
+			return acc, true
+		}
+		tm.AssocInPlace(coretypes.Int{I: key}, coretypes.Int{I: value})
 	}
 	return tm.ToPersistent(), true
 }
 
-func hotReducerName(f coretypes.Callable) string {
-	switch c := f.(type) {
-	case Proc:
-		return c.Name
-	case *Fn:
-		if c.defVar != nil {
-			if proc := hotReducerSymbol(c.defVar.name.ToString(false)); proc != "" {
-				return proc
+// The compiled map builder passes only the index as an integer. Accumulator
+// references must retain their actual Map value through ordinary evaluation.
+func assocUsesAccumulator(expr Expr, frame int) bool {
+	switch e := expr.(type) {
+	case *BindingExpr:
+		return e.binding.frame == frame && e.binding.index == 0
+	case *CallExpr:
+		for _, arg := range e.args {
+			if assocUsesAccumulator(arg, frame) {
+				return true
 			}
 		}
-		if cached, ok := hotReducerFnCache.Load(c); ok {
-			return cached.(string)
-		}
-		if proc := bindHotReducerDefVar(c); proc != "" {
-			hotReducerFnCache.Store(c, proc)
-			return proc
-		}
-	case *Var:
-		return hotReducerSymbol(c.name.ToString(false))
+	case *IfExpr:
+		return assocUsesAccumulator(e.cond, frame) || assocUsesAccumulator(e.positive, frame) || assocUsesAccumulator(e.negative, frame)
 	}
-	return ""
+	return false
 }
 
-func findFnVarNameCallable(c coretypes.Callable) string {
-	switch f := c.(type) {
-	case *Fn:
-		return findFnVarName(f)
-	case *Var:
-		return f.name.ToString(false)
-	}
-	return ""
-}
-
-// Only the original built-in has the collection reduction contract. A name
-// match can bypass an unrelated user function and scanning namespaces for every
-// anonymous call is expensive. Capturing once also preserves saved aliases when
-// users rebind/shadow reduce. The gen_code bootstrap may not contain it yet;
-// leaving this nil simply uses the ordinary evaluator there.
+// Original core values are immutable identity anchors, not caches of user functions.
+var builtinCoreValues map[*Var]coretypes.Object
+var builtinProcValues map[string][]Proc
+var builtinCompatValues sync.Map // *Var -> runtime-installed compatibility wrapper
 var builtinReduceFn *Fn
+var builtinReducerNames map[*Fn]string
+var builtinReducerDeps map[*Fn][]*Var
+var builtinEvenDeps, builtinSquareDeps []*Var
 
 func init() {
+	builtinCoreValues = make(map[*Var]coretypes.Object)
+	builtinProcValues = make(map[string][]Proc)
+	for _, v := range GLOBAL_ENV.CoreNamespace.mappings {
+		builtinCoreValues[v] = v.Value
+		if p, ok := v.Value.(Proc); ok {
+			builtinProcValues[p.Name] = append(builtinProcValues[p.Name], p)
+		}
+	}
+	builtinReducerNames = make(map[*Fn]string)
+	builtinReducerDeps = make(map[*Fn][]*Var)
+	for _, entry := range []struct{ name, primitive string }{{"+", "add__"}, {"*", "multiply__"}, {"max", "max__"}, {"min", "min__"}, {"unchecked-add", "unchecked-add__"}, {"unchecked-add-int", "unchecked-add-int__"}, {"unchecked-multiply", "unchecked-multiply__"}, {"unchecked-multiply-int", "unchecked-multiply-int__"}} {
+		if v := GLOBAL_ENV.CoreNamespace.Resolve(entry.name); v != nil {
+			if fn, ok := v.Value.(*Fn); ok {
+				builtinReducerNames[fn] = hotReducerSymbol(entry.name)
+				builtinReducerDeps[fn] = coreDependencyVars(entry.primitive)
+			}
+		}
+	}
+	builtinEvenDeps = coreDependencyVars("integer?", "instance?", "bit-and", "bit-and__", "int__")
+	builtinSquareDeps = coreDependencyVars("*", "multiply__")
 	if v := GLOBAL_ENV.CoreNamespace.Resolve("reduce"); v != nil {
 		builtinReduceFn, _ = v.Value.(*Fn)
 	}
 }
 
-func findFnVarName(fn *Fn) string {
-	if fn != nil && fn.defVar != nil {
-		return fn.defVar.name.ToString(false)
+func canonicalCoreCallable(name string, value interface{}) bool {
+	v := GLOBAL_ENV.CoreNamespace.Resolve(name)
+	if v == nil {
+		return false
 	}
-	if fn == nil {
-		return ""
+	if numericPrimitiveEqual(builtinCoreValues[v], value) {
+		return true
 	}
-	if ns := GLOBAL_ENV.CurrentNamespace(); ns != nil {
-		for _, vr := range ns.Mappings() {
-			if vr.Value == fn {
-				return vr.name.ToString(false)
-			}
+	if compat, ok := builtinCompatValues.Load(v); ok {
+		return numericPrimitiveEqual(compat.(coretypes.Object), value)
+	}
+	return false
+}
+func canonicalCoreProc(p Proc) bool {
+	for _, original := range builtinProcValues[p.Name] {
+		if numericPrimitiveEqual(original, p) {
+			return true
 		}
 	}
-	if ns := GLOBAL_ENV.CoreNamespace; ns != nil {
-		for _, vr := range ns.Mappings() {
-			if vr.Value == fn {
-				return vr.name.ToString(false)
+	return false
+}
+func coreDependencyVars(names ...string) []*Var {
+	deps := make([]*Var, 0, len(names))
+	for _, name := range names {
+		v := GLOBAL_ENV.CoreNamespace.Resolve(name)
+		if v == nil {
+			return []*Var{nil}
+		}
+		deps = append(deps, v)
+	}
+	return deps
+}
+func coreDependenciesUnchanged(deps []*Var) bool {
+	for _, v := range deps {
+		if v == nil || !numericPrimitiveEqual(builtinCoreValues[v], v.Value) {
+			return false
+		}
+	}
+	return true
+}
+func hotReducerName(f coretypes.Callable) string {
+	switch c := f.(type) {
+	case *Fn:
+		if name := builtinReducerNames[c]; name != "" && coreDependenciesUnchanged(builtinReducerDeps[c]) {
+			return name
+		}
+	case Proc:
+		if canonicalCoreProc(c) {
+			switch c.Name {
+			case "procAdd", "procMultiply", "procMax", "procMin", "procunchecked-add", "procunchecked-add-int", "procunchecked-multiply", "procunchecked-multiply-int":
+				return c.Name
 			}
 		}
 	}
 	return ""
 }
-
-func bindHotReducerDefVar(fn *Fn) string {
-	if fn == nil {
-		return ""
-	}
-	for _, ns := range []*Namespace{GLOBAL_ENV.CurrentNamespace(), GLOBAL_ENV.CoreNamespace} {
-		if ns == nil {
-			continue
-		}
-		for _, vr := range ns.Mappings() {
-			if vr.Value == fn {
-				proc := hotReducerSymbol(vr.name.ToString(false))
-				if proc != "" {
-					fn.defVar = vr
-					return proc
-				}
-			}
-		}
-	}
-	return ""
-}
-
 func hotReducerSymbol(sym string) string {
 	switch sym {
 	case "+":
@@ -379,16 +405,19 @@ func hotReducerSymbol(sym string) string {
 		return "procunchecked-add"
 	case "unchecked-multiply", "unchecked-multiply-int":
 		return "procunchecked-multiply"
-	case "<":
-		return "procLt"
-	case "<=":
-		return "procLte"
-	case ">":
-		return "procGt"
-	case ">=":
-		return "procGte"
 	}
 	return ""
+}
+
+// rangeNext never wraps a finite machine-integer range back into its domain.
+func rangeNext(current, step int) (int, bool) {
+	if step > 0 && current > coretypes.MaxInt-step {
+		return 0, false
+	}
+	if step < 0 && current < coretypes.MinInt-step {
+		return 0, false
+	}
+	return current + step, true
 }
 
 // intRangeSeq is the lazy seq view of an IntRange
@@ -419,7 +448,7 @@ func (s *intRangeSeq) Seq() coretypes.Seq      { return s }
 func (s *intRangeSeq) SequentialMarker()       {}
 func (s *intRangeSeq) First() coretypes.Object { return coretypes.Int{I: s.cur} }
 func (s *intRangeSeq) Rest() coretypes.Seq {
-	next := s.cur + s.r.step
+	next := s.r.nextOrEnd(s.cur)
 	if s.r.step > 0 && next >= s.r.end {
 		return corecollections.EmptyList
 	}
@@ -483,4 +512,5 @@ func maybeOverrideRange() {
 		}
 		return origRange.Call(args)
 	}}
+	builtinCompatValues.Store(rangeVr, rangeVr.Value)
 }

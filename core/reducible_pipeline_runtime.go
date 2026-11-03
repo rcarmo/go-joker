@@ -73,21 +73,97 @@ type reducibleRangePipeline struct {
 	steps []reducibleStep
 }
 
+// Preflight is deliberately effect-free. General user callbacks and effectful
+// operands use ordinary lazy collections; only proven pure intrinsic pipelines
+// can skip their construction without reordering effects or chunk demand.
+func pipelinePureObject(expr Expr, env *LocalEnv) (coretypes.Object, bool) {
+	switch e := expr.(type) {
+	case *LiteralExpr:
+		return e.obj, true
+	case *BindingExpr:
+		return resolveBinding(env, e.binding), true
+	case *VarRefExpr:
+		return e.vr.Resolve(), true
+	}
+	return nil, false
+}
+func pipelineEligible(expr Expr, env *LocalEnv) bool {
+	c, ok := expr.(*CallExpr)
+	if !ok {
+		return false
+	}
+	if callableName(c.callable, "range") {
+		if len(c.args) < 1 || len(c.args) > 3 {
+			return false
+		}
+		for _, arg := range c.args {
+			v, ok := pipelinePureObject(arg, env)
+			if !ok {
+				return false
+			}
+			if _, ok := v.(coretypes.Int); !ok {
+				return false
+			}
+		}
+		if len(c.args) == 3 {
+			v, _ := pipelinePureObject(c.args[2], env)
+			if v.(coretypes.Int).I == 0 {
+				return false
+			}
+		}
+		return true
+	}
+	if len(c.args) != 2 {
+		return false
+	}
+	if callableName(c.callable, "map") {
+		mapper, ok := c.args[0].(*FnExpr)
+		if !ok || !isSquareFnExpr(mapper) {
+			return false
+		}
+	} else if callableName(c.callable, "filter") {
+		if !callableName(c.args[0], "even?") {
+			return false
+		}
+	} else if callableName(c.callable, "take") {
+		v, ok := pipelinePureObject(c.args[0], env)
+		if !ok {
+			return false
+		}
+		if _, ok := v.(coretypes.Int); !ok {
+			return false
+		}
+	} else {
+		return false
+	}
+	return pipelineEligible(c.args[1], env)
+}
+
 func evalReducePipelineFast(expr *CallExpr, env *LocalEnv) (coretypes.Object, bool) {
 	if !callableName(expr.callable, "reduce") || (len(expr.args) != 2 && len(expr.args) != 3) {
 		return nil, false
 	}
 
-	reducerObj := Eval(expr.args[0], env)
+	if !nativeCoreBindingsUnchanged() || !coreDependenciesUnchanged(builtinEvenDeps) || !coreDependenciesUnchanged(builtinSquareDeps) || !pipelineEligible(expr.args[len(expr.args)-1], env) {
+		return nil, false
+	}
+	reducerObj, pure := pipelinePureObject(expr.args[0], env)
+	if !pure {
+		return nil, false
+	}
 	reducer, ok := reducerObj.(coretypes.Callable)
-	if !ok {
+	if !ok || hotReducerName(reducer) == "" {
 		return nil, false
 	}
 
 	var init coretypes.Object
 	var collExpr Expr
 	if len(expr.args) == 3 {
-		init = Eval(expr.args[1], env)
+		var pure bool
+		init, pure = pipelinePureObject(expr.args[1], env)
+		if !pure {
+			return nil, false
+		}
 		collExpr = expr.args[2]
 	} else {
 		collExpr = expr.args[1]
@@ -124,7 +200,7 @@ func compileReducibleRangePipeline(expr Expr, env *LocalEnv) (reducibleRangePipe
 			return reducibleRangePipeline{}, false
 		}
 		if isSquareMapperExpr(call.args[0]) {
-			inner.steps = append(inner.steps, reducibleStep{kind: reducibleMap, intrinsic: reducibleSquareInt})
+			inner.steps = append(inner.steps, reducibleStep{kind: reducibleMap, intrinsic: reducibleSquareInt, fn: Eval(call.args[0], env).(coretypes.Callable)})
 			return inner, true
 		}
 		fnObj := Eval(call.args[0], env)
@@ -142,7 +218,7 @@ func compileReducibleRangePipeline(expr Expr, env *LocalEnv) (reducibleRangePipe
 			return reducibleRangePipeline{}, false
 		}
 		if callableName(call.args[0], "even?") {
-			inner.steps = append(inner.steps, reducibleStep{kind: reducibleFilter, intrinsic: reducibleEvenInt})
+			inner.steps = append(inner.steps, reducibleStep{kind: reducibleFilter, intrinsic: reducibleEvenInt, fn: Eval(call.args[0], env).(coretypes.Callable)})
 			return inner, true
 		}
 		fnObj := Eval(call.args[0], env)
@@ -206,6 +282,11 @@ func reducePipelineInit(reducer coretypes.Callable, init coretypes.Object, p red
 }
 
 func walkReducibleRangePipeline(p reducibleRangePipeline, emit func(coretypes.Object) bool) (emitted int, stopped bool) {
+	for _, step := range p.steps {
+		if step.kind == reducibleTake && step.takeLimit <= 0 {
+			return 0, true
+		}
+	}
 	takeRemaining := make([]int, len(p.steps))
 	for i, step := range p.steps {
 		if step.kind == reducibleTake {
@@ -213,7 +294,7 @@ func walkReducibleRangePipeline(p reducibleRangePipeline, emit func(coretypes.Ob
 		}
 	}
 
-	for i := p.start; (p.step > 0 && i < p.end) || (p.step < 0 && i > p.end); i += p.step {
+	for i := p.start; (p.step > 0 && i < p.end) || (p.step < 0 && i > p.end); i = (&IntRange{end: p.end, step: p.step}).nextOrEnd(i) {
 		v := coretypes.Object(coretypes.Int{I: i})
 		alive := true
 		stopAfterCurrent := false
@@ -226,7 +307,7 @@ func walkReducibleRangePipeline(p reducibleRangePipeline, emit func(coretypes.Ob
 			case reducibleMap:
 				if step.intrinsic == reducibleSquareInt {
 					if iv, ok := v.(coretypes.Int); ok {
-						v = coretypes.Int{I: iv.I * iv.I}
+						v = checkedSquare(iv)
 					} else {
 						v = call1(step.fn, v)
 					}
@@ -238,7 +319,7 @@ func walkReducibleRangePipeline(p reducibleRangePipeline, emit func(coretypes.Ob
 					if iv, ok := v.(coretypes.Int); ok {
 						alive = iv.I%2 == 0
 					} else {
-						alive = false
+						alive = corert.ToBool(call1(step.fn, v))
 					}
 				} else if !corert.ToBool(call1(step.fn, v)) {
 					alive = false
@@ -319,7 +400,7 @@ func isSquareFnExpr(fn *FnExpr) bool {
 
 func callableName(expr Expr, name string) bool {
 	vref, ok := expr.(*VarRefExpr)
-	return ok && vref.vr.name.ToString(false) == name
+	return ok && canonicalCoreCallable(name, vref.vr.Value)
 }
 
 func evalRangeArgs(args []Expr, env *LocalEnv) (start, end, step int, ok bool) {

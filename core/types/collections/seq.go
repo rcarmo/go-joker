@@ -386,6 +386,12 @@ func seqReduce(s coretypes.Seq, f coretypes.Callable) coretypes.Object {
 	return acc
 }
 
+// ChunkedCons reports the LazySeq language type; it must implement the same
+// reduction protocol when lazy map/filter realize to a chunked sequence.
+func (seq *ChunkedCons) Reduce(f coretypes.Callable) coretypes.Object { return seqReduce(seq, f) }
+func (seq *ChunkedCons) ReduceInit(f coretypes.Callable, init coretypes.Object) coretypes.Object {
+	return seqReduceInit(seq, f, init)
+}
 func (seq *LazySeq) Reduce(f coretypes.Callable) coretypes.Object { return seqReduce(seq.Seq(), f) }
 func (seq *LazySeq) ReduceInit(f coretypes.Callable, init coretypes.Object) coretypes.Object {
 	return seqReduceInit(seq.Seq(), f, init)

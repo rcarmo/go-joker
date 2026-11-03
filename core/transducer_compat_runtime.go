@@ -137,16 +137,7 @@ func buildXFormRF(steps []xformStep, rf coretypes.Callable) coretypes.Callable {
 }
 
 func completeReducingFn(rf coretypes.Callable, res coretypes.Object) coretypes.Object {
-	completed := res
-	func() {
-		defer func() {
-			if recover() != nil {
-				completed = res
-			}
-		}()
-		completed = call1(rf, res)
-	}()
-	return corert.DerefReduced(completed)
+	return corert.DerefReduced(call1(rf, res))
 }
 
 func transduceInternal(xform coretypes.Callable, reducingFnObj coretypes.Object, init coretypes.Object, collObj coretypes.Object) coretypes.Object {
@@ -171,124 +162,77 @@ func transduceInternal(xform coretypes.Callable, reducingFnObj coretypes.Object,
 }
 
 func transducePipeline(xf *XForm, reducingFnObj coretypes.Object, init coretypes.Object, collObj coretypes.Object) coretypes.Object {
-	rf := coretypes.EnsureObjectIsCallable(reducingFnObj, "transduce reducing function must be coretypes.Callable, got %s")
+	rf := coretypes.EnsureObjectIsCallable(reducingFnObj, "transduce reducing function must be callable, got %s")
+	remaining := make([]int, len(xf.steps))
+	for i, step := range xf.steps {
+		if step.kind == xformTake {
+			remaining[i] = step.n
+		}
+	}
+	acc := init
+	consume := func(val coretypes.Object) bool {
+		keep, stop := true, false
+		for i, step := range xf.steps {
+			switch step.kind {
+			case xformMap:
+				val = applyXFormMapStep(step, val)
+			case xformFilter:
+				keep = applyXFormFilterStep(step, val)
+			case xformTake:
+				if remaining[i] <= 0 {
+					return true
+				}
+				remaining[i]--
+				if remaining[i] == 0 {
+					stop = true
+				}
+			}
+			if !keep {
+				break
+			}
+		}
+		if keep {
+			acc = reduceStepFast(rf, acc, val)
+			if corert.IsReduced(acc) {
+				acc = corert.DerefReduced(acc)
+				return true
+			}
+		}
+		return stop
+	}
 	if r, ok := collObj.(*IntRange); ok {
-		return transducePipelineRange(xf, rf, init, r)
-	}
-	s := coretypes.EnsureObjectIsSeqable(collObj, "Arg of core/transduce must be coretypes.Seqable, got %s").Seq()
-	res := init
-	reducerName := hotReducerName(rf)
-	takeRemaining := -1
-	for _, step := range xf.steps {
-		if step.kind == xformTake {
-			takeRemaining = step.n
-			break
-		}
-	}
-	for !s.IsEmpty() {
-		val := s.First()
-		include := true
-		stopAfter := false
-		for _, step := range xf.steps {
-			switch step.kind {
-			case xformMap:
-				val = applyXFormMapStep(step, val)
-			case xformFilter:
-				if !applyXFormFilterStep(step, val) {
-					include = false
-				}
-			case xformTake:
-				if takeRemaining <= 0 {
-					return completeReducingFn(rf, res)
-				}
-				takeRemaining--
-				if takeRemaining == 0 {
-					stopAfter = true
-				}
-			}
-			if !include {
+		for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
+			if consume(coretypes.Int{I: i}) {
 				break
 			}
 		}
-		if include {
-			step := reduceStepFastByName(rf, reducerName, res, val)
-			if corert.IsReduced(step) {
-				return completeReducingFn(rf, corert.DerefReduced(step))
-			}
-			res = step
-			if stopAfter {
-				return completeReducingFn(rf, res)
-			}
-		}
-		s = s.Rest()
-	}
-	return completeReducingFn(rf, res)
-}
-
-func transducePipelineRange(xf *XForm, rf coretypes.Callable, init coretypes.Object, r *IntRange) coretypes.Object {
-	res := init
-	reducerName := hotReducerName(rf)
-	takeRemaining := -1
-	for _, step := range xf.steps {
-		if step.kind == xformTake {
-			takeRemaining = step.n
-			break
-		}
-	}
-	for i := r.start; r.contains(i); i += r.step {
-		val := coretypes.Object(coretypes.Int{I: i})
-		include := true
-		stopAfter := false
-		for _, step := range xf.steps {
-			switch step.kind {
-			case xformMap:
-				val = applyXFormMapStep(step, val)
-			case xformFilter:
-				if !applyXFormFilterStep(step, val) {
-					include = false
-				}
-			case xformTake:
-				if takeRemaining <= 0 {
-					return completeReducingFn(rf, res)
-				}
-				takeRemaining--
-				if takeRemaining == 0 {
-					stopAfter = true
-				}
-			}
-			if !include {
+	} else {
+		seq := coretypes.EnsureObjectIsSeqable(collObj, "transduce collection must be Seqable, got %s").Seq()
+		for !seq.IsEmpty() {
+			if consume(seq.First()) {
 				break
 			}
-		}
-		if include {
-			step := reduceStepFastByName(rf, reducerName, res, val)
-			if corert.IsReduced(step) {
-				return completeReducingFn(rf, corert.DerefReduced(step))
-			}
-			res = step
-			if stopAfter {
-				return completeReducingFn(rf, res)
-			}
+			seq = seq.Rest()
 		}
 	}
-	return completeReducingFn(rf, res)
+	return completeReducingFn(rf, acc)
 }
 
 func applyXFormMapStep(step xformStep, val coretypes.Object) coretypes.Object {
-	if step.intrinsic == reducibleSquareInt {
+	if step.intrinsic == reducibleSquareInt && coreDependenciesUnchanged(builtinSquareDeps) {
 		if iv, ok := val.(coretypes.Int); ok {
-			return coretypes.Int{I: iv.I * iv.I}
+			return checkedSquare(iv)
 		}
 	}
 	return call1(step.fn, val)
 }
 
 func applyXFormFilterStep(step xformStep, val coretypes.Object) bool {
-	if step.intrinsic == reducibleEvenInt {
+	if step.intrinsic == reducibleEvenInt && coreDependenciesUnchanged(builtinEvenDeps) {
 		if iv, ok := val.(coretypes.Int); ok {
 			return iv.I%2 == 0
 		}
-		return false
+		return corert.ToBool(call1(step.fn, val))
 	}
 	return corert.ToBool(call1(step.fn, val))
 }
@@ -297,18 +241,18 @@ func reduceStepFast(rf coretypes.Callable, acc coretypes.Object, val coretypes.O
 	return reduceStepFastByName(rf, hotReducerName(rf), acc, val)
 }
 
-func reduceStepFastByName(rf coretypes.Callable, name string, acc coretypes.Object, val coretypes.Object) coretypes.Object {
-	switch name {
-	case "procAdd", "procunchecked-add", "procunchecked-add-int":
-		if a, ok := acc.(coretypes.Int); ok {
-			if b, ok := val.(coretypes.Int); ok {
-				return coretypes.Int{I: a.I + b.I}
+func reduceStepFastByName(rf coretypes.Callable, name string, acc, val coretypes.Object) coretypes.Object {
+	// Callers cache only across pure arithmetic; XForm checks after every callback.
+	if ai, ok := acc.(coretypes.Int); ok {
+		if vi, ok := val.(coretypes.Int); ok {
+			if n, ok := checkedReducerInt(name, ai.I, vi.I); ok {
+				return coretypes.Int{I: n}
 			}
-		}
-	case "procMultiply", "procunchecked-multiply", "procunchecked-multiply-int":
-		if a, ok := acc.(coretypes.Int); ok {
-			if b, ok := val.(coretypes.Int); ok {
-				return coretypes.Int{I: a.I * b.I}
+			switch name {
+			case "procAdd":
+				return coretypes.IntOps{}.Add(ai, vi)
+			case "procMultiply":
+				return coretypes.IntOps{}.Multiply(ai, vi)
 			}
 		}
 	}
@@ -325,7 +269,7 @@ func makeMapTransducer(f coretypes.Callable) coretypes.Object {
 
 func makeFilterTransducer(pred coretypes.Callable) coretypes.Object {
 	step := xformStep{kind: xformFilter, fn: pred}
-	if findFnVarNameCallable(pred) == "even?" {
+	if canonicalCoreCallable("even?", pred) {
 		step.intrinsic = reducibleEvenInt
 	}
 	return &XForm{steps: []xformStep{step}}
@@ -496,6 +440,10 @@ func installTransducerCompat() {
 		return compOrig.Call(args)
 	}}
 
+	for _, v := range []*Var{mapVr, filterVr, takeVr, compVr} {
+		builtinCompatValues.Store(v, v.Value)
+	}
+
 	// transduce — full 3 and 4-arity support
 	transduceProc := Proc{Name: "procTransduce", Fn: func(args []coretypes.Object) coretypes.Object {
 		if len(args) != 3 && len(args) != 4 {
@@ -562,9 +510,18 @@ func installTransducerCompat() {
 
 		return transduceInternal(xform, conjRF, corecollections.EmptyArrayVector(), collObj)
 	}}
+	if eductionVr.Meta == nil {
+		eductionVr.Meta = MakeMeta(nil, "", "42.12.6")
+	}
+	eductionVr.Meta = eductionVr.Meta.Assoc(KEYWORDS.doc, coretypes.MakeString("Eagerly applies the transducer(s) to coll and returns a materialized vector. Repeated traversal reuses the results; unbounded inputs require a terminating transducer.")).(coretypes.Map)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "eduction"), eductionVr)
 
-	// sequence 2-arity: (sequence xform coll) → lazy seq of eduction result
+	if sequenceVr.Meta == nil {
+		sequenceVr.Meta = MakeMeta(nil, "", "1.0")
+	}
+	sequenceVr.Meta = sequenceVr.Meta.Assoc(KEYWORDS.doc, coretypes.MakeString("(sequence coll) returns a sequence without forcing a lazy coll. (sequence xform coll) eagerly applies xform and returns a sequence of the materialized result; an unbounded input requires a terminating transducer.")).(coretypes.Map)
+
+	// sequence 2-arity eagerly transforms, then returns a sequence of the result.
 	sequenceVr.Value = Proc{Name: "procSequenceCompat", Fn: func(args []coretypes.Object) coretypes.Object {
 		if len(args) == 2 {
 			res := eductionVr.Value.(coretypes.Callable).Call(args)
