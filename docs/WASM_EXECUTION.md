@@ -101,3 +101,9 @@ Native compilation is supported by wazero on amd64/arm64 where the host allows e
 The implementation was verified on Linux amd64 with Go 1.27.1 and wazero v1.12.0: core/JIT/CLI tests passed separately under both engine selections; the full release gate, browser smoke and race suite passed. Linux/386 interpreter execution and explicit compiler rejection passed; all six no-cgo release targets cross-built. Native arm64/macOS/Windows execution was not performed in this pass.
 
 Profile review found runtime.Stack/goroutine-state lookup still dominating the core concurrency suite; vector construction and IR execution still lead allocations. Module/compiler setup is initialized once, not switched on each call. Short captures and subprocess tests are not throughput evidence, and no performance improvement is claimed. Raw captures, matching binaries and disposable logs were deleted after review; concise conclusions remain.
+
+## Kernel context and buffer ownership
+
+Joker evaluation and callable invocation currently have no cancellable context parameter. Compiled kernels use a background context; aborting an HTTP notebook request does not interrupt guest execution or roll back writes. Runtime-level cancellation requires a separate invocation/lifetime contract.
+
+`WasmBuffer.Values()` returns a borrowed mutable slice for trusted hosts. Callers must ensure exclusive access while using it. Kernel/Get/Set locks cannot protect a retained slice used concurrently by a host. Existing kernels deduplicate aliases, acquire buffer locks in stable identity order, and copy writes back before reporting a trap. Trapped kernels are never replayed through another executor.

@@ -3387,9 +3387,9 @@
 <li>
   <h3 class="Function" id="eduction">eduction</h3>
   <span class="var-kind Function">Function</span>
-  <span class="var-added">v1.0</span>
+  <span class="var-added">v42.12.6</span>
   <pre class="var-usage"></pre>
-  <p class="var-docstr">Native runtime helper installed by go-joker.</p>
+  <p class="var-docstr">Eagerly applies the transducer(s) to coll and returns a materialized vector. Repeated traversal reuses the results; unbounded inputs require a terminating transducer.</p>
 
 
 </li>
@@ -6125,8 +6125,7 @@
   <span class="var-added">v1.0</span>
   <pre class="var-usage"><div><code>(sequence coll)</code><code class="hide">^coretypes.Seq (sequence coll)</code></div>
 </pre>
-  <p class="var-docstr">Coerces coll to a (possibly empty) sequence, if it is not already<br>
-  one. Will not force a lazy seq. (sequence nil) yields ()</p>
+  <p class="var-docstr">(sequence coll) returns a sequence without forcing a lazy coll. (sequence xform coll) eagerly applies xform and returns a sequence of the materialized result; an unbounded input requires a terminating transducer.</p>
   <a href="https://github.com/rcarmo/go-joker/blob/master/core/data/core.joke#L1571">source</a>
   <a href="#" class="types">show types</a>
 </li>

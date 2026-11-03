@@ -568,15 +568,15 @@ release-stage:
 	git config --global user.name "Rui Carmo"
 	git config --global user.email "rui.carmo@gmail.com"
 	git diff --check
-	git add AGENTS.md Makefile README.md go.mod .github/workflows .circleci/config.yml core/runtime/version.go core/runtime_kernel.go core/runtime_kernel_contracts_test.go core/wasm_compile_runtime.go core/int_range_runtime.go core/bootstrap_gen_code.go core/a_generated_bootstrap_payloads.go core/gen/codegen/main.go core/gen/codegen/main_test.go core/types/public_names.go core/types/public_names_test.go docs/API_STABILITY.md docs/index.html docs/joker.core.html docs/joker.test.html docs/RELEASE_NOTES_$(TAG).md docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md tools/codegen/sync-public-types.ts benchmarks/core/public_types_bench_test.go benchmarks/tool-script-eval
+	git add AGENTS.md Makefile README.md go.mod .github/workflows .circleci/config.yml core/ir/frame_stack.go core/ir/frame_stack_test.go core/ir_call_dispatch_runtime.go core/int_range_runtime.go core/reducible_pipeline_runtime.go core/seq_ops_fast_runtime.go core/transducer_compat_runtime.go core/types/collections/seq.go core/runtime/version.go core/runtime_kernel.go core/runtime_kernel_contracts_test.go core/wasm_compile_runtime.go core/int_range_runtime.go core/bootstrap_gen_code.go core/a_generated_bootstrap_payloads.go core/gen/codegen/main.go core/gen/codegen/main_test.go core/types/public_names.go core/types/public_names_test.go docs/NOTEBOOKS.md docs/WASM_EXECUTION.md docs/RUNTIME_AUDIT_2026-11-03.md docs/API_STABILITY.md docs/index.html docs/joker.core.html docs/joker.test.html docs/RELEASE_NOTES_$(TAG).md docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md tools/codegen/sync-public-types.ts benchmarks/core/runtime_audit_bench_test.go benchmarks/core/public_types_bench_test.go benchmarks/tool-script-eval
 
 release-commit: release-stage
-	git commit -m "Release $(TAG): restore public type symbols and compatible aliases"
+	git commit -m "Release $(TAG): fix reduction evaluation, identity and numeric contracts"
 
 release-tag:
 	@test -z "$$(git status --porcelain)"
 	@test -z "$$(git tag -l '$(TAG)')"
-	git tag -a "$(TAG)" -m "$(TAG): restore public type symbols and compatible aliases"
+	git tag -a "$(TAG)" -m "$(TAG): fix reduction evaluation, identity and numeric contracts"
 
 # Eval 6-style fixed-fixture tool script generation (not a hot-loop benchmark).
 QUICKJS_VERSION := 2026-06-04
@@ -662,6 +662,23 @@ public-types-generator-test:
 profile-public-types: export PROFILE_TESTS=1
 profile-public-types:
 	$(GO_TEST) ./benchmarks/core -- -run '^$$' -bench '^BenchmarkPublicType' -benchmem -benchtime=500ms -count=6
+
+.PHONY: runtime-audit-test runtime-audit-format profile-runtime-audit release-cross-build-check
+# Disposable validation binaries; published assets use RELEASE_ASSET_DIR instead.
+release-cross-build-check:
+	@set -e; for os in linux darwin windows; do for arch in amd64 arm64; do \
+		$(MAKE) release-binary GOOS=$$os GOARCH=$$arch RELEASE_BINARY="$(PROJECT_TMP_ROOT)/build/cross-check/joker-$$os-$$arch"; \
+	done; done
+
+profile-runtime-audit: export PROFILE_TESTS=1
+profile-runtime-audit:
+	$(GO_TEST) ./benchmarks/core -- -run '^$$' -bench '^BenchmarkRuntimeAudit$$' -benchmem -benchtime=300ms -count=6
+
+runtime-audit-test:
+	$(GO_TEST) ./core ./core/ir -- -run 'TestFrameStack|TestRuntimeAudit|TestCollectionReduceShortcut|TestPublicType|TestIntRangeFastReduceContracts' -count=1 -timeout=120s
+
+runtime-audit-format:
+	gofmt -w core/ir/frame_stack.go core/ir/frame_stack_test.go benchmarks/core/runtime_audit_bench_test.go core/runtime_kernel.go core/runtime_kernel_contracts_test.go core/int_range_runtime.go core/reducible_pipeline_runtime.go core/seq_ops_fast_runtime.go core/transducer_compat_runtime.go core/types/collections/seq.go
 
 public-type-cli-smoke: cli
 	$(CLI_BIN) -e '(println (and (identical? Error coretypes.Error) (identical? Int coretypes.Int) (= (type 42) Int))) (println (try (throw (ex-info "smoke" {})) (catch Error e :caught)))'
