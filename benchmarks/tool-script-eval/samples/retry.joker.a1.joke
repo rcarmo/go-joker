@@ -1,0 +1,16 @@
+(defn main []
+  (loop [attempt 1]
+    (let [response (call-tool "fetch" {"attempt" attempt})
+          status (get response "status")]
+      (cond
+        (= status 200)
+        (let [rows (get response "rows")]
+          {"ok" true
+           "total" (reduce + 0 (map #(get % "value") rows))
+           "ids" (vec (map #(get % "id") rows))})
+
+        (and (< attempt 3) (or (= status 429) (= status 503)))
+        (recur (inc attempt))
+
+        :else
+        {"ok" false "status" status}))))

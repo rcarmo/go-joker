@@ -1,0 +1,4990 @@
+{
+  "date": "2026-11-02T22:49:40.840Z",
+  "model": "github-copilot/gpt-6.1-sol",
+  "thinking": "provider default (delegate)",
+  "sandbox": false,
+  "versions": {
+    "joker": "v42.12.4",
+    "go": "go version go1.27.3 linux/amd64",
+    "quickjs": "QuickJS version 2026-06-04",
+    "source_revision": "239f297d2f493e8ac7121fbda0298b2c77d17e61",
+    "runtime_source_changed": false,
+    "host": "linux/x64"
+  },
+  "protocol": {
+    "tasks": 10,
+    "languages": 2,
+    "maxAttempts": 3,
+    "retry": "parse/runtime only; no retry on wrong answer",
+    "evaluation": "primary fixture determines allowed repairs; final scripts evaluated on two additional held-out fixtures; no performance evaluation",
+    "fixturesPerTask": 3
+  },
+  "results": [
+    {
+      "task": "pagination",
+      "quickjs": {
+        "file": "pagination.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p2"
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p3"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "pagination",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p2"
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p3"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:dedup-boundary",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "A",
+                "a"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "last"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "pagination.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p2"
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p3"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "pagination",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p2"
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p3"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "pagination:dedup-boundary",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "last"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "A",
+                "a"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "join",
+      "quickjs": {
+        "file": "join.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c2"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c3"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c4"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "join",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c2"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c3"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c4"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:zero-total",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "a",
+                  "name": "A",
+                  "totalCents": 20
+                },
+                {
+                  "customerId": "b",
+                  "name": "B",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "join.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "c2"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c3"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c4"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "join",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "c2"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c3"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c4"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "join:zero-total",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "a",
+                  "name": "A",
+                  "totalCents": 20
+                },
+                {
+                  "customerId": "b",
+                  "name": "B",
+                  "totalCents": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "aggregate",
+      "quickjs": {
+        "file": "aggregate.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "alpha",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null
+                },
+                {
+                  "service": "beta",
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10
+                },
+                {
+                  "service": "gamma",
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "aggregate",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "alpha",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null
+                },
+                {
+                  "service": "beta",
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10
+                },
+                {
+                  "service": "gamma",
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:missing-and-zero",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "__proto__",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 4
+                },
+                {
+                  "service": "toString",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 0.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "aggregate.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null,
+                  "service": "alpha"
+                },
+                {
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10,
+                  "service": "beta"
+                },
+                {
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5,
+                  "service": "gamma"
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "aggregate",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null,
+                  "service": "alpha"
+                },
+                {
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10,
+                  "service": "beta"
+                },
+                {
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5,
+                  "service": "gamma"
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "aggregate:missing-and-zero",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 4,
+                  "service": "__proto__"
+                },
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 0.5,
+                  "service": "toString"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "side-effects",
+      "quickjs": {
+        "file": "side-effects.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "T-b",
+                "T-a"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "side-effects",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "T-b",
+                "T-a"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:eligibility-before-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "1",
+                "2"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "side-effects.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "T-b",
+                "T-a"
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "side-effects",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "T-b",
+                "T-a"
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "side-effects:eligibility-before-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "1",
+                "2"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "retry",
+      "quickjs": {
+        "file": "retry.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "total": 5,
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "retry",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "total": 5,
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "retry:nonretryable",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "status": 404
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "retry:all-transient",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "status": 503
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "retry.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "ok": true,
+                "total": 5
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "retry",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "ok": true,
+                "total": 5
+              }
+            }
+          },
+          {
+            "fixture": "retry:nonretryable",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ok": false,
+                "status": 404
+              }
+            }
+          },
+          {
+            "fixture": "retry:all-transient",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ok": false,
+                "status": 503
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "dependency",
+      "quickjs": {
+        "file": "dependency.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "dependency",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:unready-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v0"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "dependency.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  },
+                  "name": "deploy"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "dependency",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  },
+                  "name": "deploy"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "dependency:unready-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v0"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "budget",
+      "quickjs": {
+        "file": "budget.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "budget",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "budget:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "budget:zero-and-skip",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "B"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "budget.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "budget",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              }
+            }
+          },
+          {
+            "fixture": "budget:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                }
+              ],
+              "value": {
+                "approved": [],
+                "remainingCents": 0
+              }
+            }
+          },
+          {
+            "fixture": "budget:zero-and-skip",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "B"
+                ],
+                "remainingCents": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "graph",
+      "quickjs": {
+        "file": "graph.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ],
+                "cycle": true
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "graph",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ],
+                "cycle": true
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "graph:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [],
+                "cycle": false
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "graph:new-ready-priority",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "d"
+                ],
+                "cycle": false
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "graph.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": true,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ]
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "graph",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": true,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ]
+              }
+            }
+          },
+          {
+            "fixture": "graph:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": false,
+                "order": []
+              }
+            }
+          },
+          {
+            "fixture": "graph:new-ready-priority",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": false,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "d"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "patch",
+      "quickjs": {
+        "file": "patch.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": null,
+                  "tags": [],
+                  "owner": "admin"
+                },
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "enabled": false,
+                      "quota": null,
+                      "tags": [],
+                      "owner": "admin"
+                    },
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "patch",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": null,
+                  "tags": [],
+                  "owner": "admin"
+                },
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "enabled": false,
+                      "quota": null,
+                      "tags": [],
+                      "owner": "admin"
+                    },
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "patch:final-noop",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": 0,
+                  "tags": [],
+                  "owner": "x"
+                },
+                "changedKeys": []
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "patch:missing-vs-null",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "tags": [
+                    {
+                      "b": 2,
+                      "a": 1
+                    }
+                  ],
+                  "owner": "x",
+                  "quota": null,
+                  "enabled": false
+                },
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "tags": [
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ],
+                      "owner": "x",
+                      "quota": null,
+                      "enabled": false
+                    },
+                    "changedKeys": [
+                      "enabled",
+                      "quota"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "patch.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "admin",
+                      "quota": null,
+                      "tags": []
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "admin",
+                  "quota": null,
+                  "tags": []
+                }
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "patch",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "admin",
+                      "quota": null,
+                      "tags": []
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "admin",
+                  "quota": null,
+                  "tags": []
+                }
+              }
+            }
+          },
+          {
+            "fixture": "patch:final-noop",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                }
+              ],
+              "value": {
+                "changedKeys": [],
+                "record": {
+                  "enabled": false,
+                  "owner": "x",
+                  "quota": 0,
+                  "tags": []
+                }
+              }
+            }
+          },
+          {
+            "fixture": "patch:missing-vs-null",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "enabled",
+                      "quota"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "x",
+                      "quota": null,
+                      "tags": [
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "x",
+                  "quota": null,
+                  "tags": [
+                    {
+                      "a": 1,
+                      "b": 2
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "rollback",
+      "quickjs": {
+        "file": "rollback.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "b",
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "rollback",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "b",
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "rollback:success",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "created": [
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "rollback:create-failure",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "rollback.joker.a3.joke",
+        "attempts": 3,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "repairs": [
+          {
+            "attempt": 1,
+            "error": "Parse error: Unable to resolve symbol: Error"
+          },
+          {
+            "attempt": 2,
+            "error": "Parse error: Unable to resolve symbol: Exception"
+          },
+          {
+            "attempt": 3,
+            "error": "Parse error: Unable to resolve symbol: e"
+          }
+        ],
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: Error\n"
+          },
+          {
+            "attempt": 2,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: Exception\n"
+          },
+          {
+            "attempt": 3,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          }
+        ],
+        "firstShot": false,
+        "primaryPassed": false,
+        "allPassed": false,
+        "fixtures": [
+          {
+            "fixture": "rollback",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          },
+          {
+            "fixture": "rollback:success",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          },
+          {
+            "fixture": "rollback:create-failure",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "<fixture>/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          }
+        ]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "pagination",
+      "request": "API: callTool(\"list_issues\", {cursor:null|string}) returns {items:[{id:string,state:\"open\"|\"closed\",priority:number}],nextCursor:null|string}. Task: fetch every page starting cursor null, retain only open issues priority>=2, return their IDs sorted lexicographically ascending, with duplicates removed. Do not call any other tool or skip pages.",
+      "routes": [
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": null
+          },
+          "result": {
+            "items": [
+              {
+                "id": "z9",
+                "state": "open",
+                "priority": 3
+              },
+              {
+                "id": "a2",
+                "state": "closed",
+                "priority": 4
+              },
+              {
+                "id": "q1",
+                "state": "open",
+                "priority": 1
+              }
+            ],
+            "nextCursor": "p2"
+          }
+        },
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": "p2"
+          },
+          "result": {
+            "items": [],
+            "nextCursor": "p3"
+          }
+        },
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": "p3"
+          },
+          "result": {
+            "items": [
+              {
+                "id": "b3",
+                "state": "open",
+                "priority": 2
+              },
+              {
+                "id": "z9",
+                "state": "open",
+                "priority": 3
+              },
+              {
+                "id": "a1",
+                "state": "open",
+                "priority": 2
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      ],
+      "expected": [
+        "a1",
+        "b3",
+        "z9"
+      ],
+      "expectedCalls": [
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": null
+          }
+        },
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": "p2"
+          }
+        },
+        {
+          "name": "list_issues",
+          "args": {
+            "cursor": "p3"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "pagination:empty",
+          "request": "API: callTool(\"list_issues\", {cursor:null|string}) returns {items:[{id:string,state:\"open\"|\"closed\",priority:number}],nextCursor:null|string}. Task: fetch every page starting cursor null, retain only open issues priority>=2, return their IDs sorted lexicographically ascending, with duplicates removed. Do not call any other tool or skip pages.",
+          "routes": [
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": null
+              },
+              "result": {
+                "items": [],
+                "nextCursor": null
+              }
+            }
+          ],
+          "expected": [],
+          "expectedCalls": [
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": null
+              }
+            }
+          ]
+        },
+        {
+          "id": "pagination:dedup-boundary",
+          "request": "API: callTool(\"list_issues\", {cursor:null|string}) returns {items:[{id:string,state:\"open\"|\"closed\",priority:number}],nextCursor:null|string}. Task: fetch every page starting cursor null, retain only open issues priority>=2, return their IDs sorted lexicographically ascending, with duplicates removed. Do not call any other tool or skip pages.",
+          "routes": [
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": null
+              },
+              "result": {
+                "items": [
+                  {
+                    "id": "a",
+                    "state": "closed",
+                    "priority": 9
+                  },
+                  {
+                    "id": "A",
+                    "state": "open",
+                    "priority": 2
+                  },
+                  {
+                    "id": "a",
+                    "state": "open",
+                    "priority": 1
+                  }
+                ],
+                "nextCursor": "last"
+              }
+            },
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": "last"
+              },
+              "result": {
+                "items": [
+                  {
+                    "id": "A",
+                    "state": "open",
+                    "priority": 2
+                  },
+                  {
+                    "id": "a",
+                    "state": "open",
+                    "priority": 2
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          ],
+          "expected": [
+            "A",
+            "a"
+          ],
+          "expectedCalls": [
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": null
+              }
+            },
+            {
+              "name": "list_issues",
+              "args": {
+                "cursor": "last"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"list_issues\", {cursor:null|string}) returns {items:[{id:string,state:\"open\"|\"closed\",priority:number}],nextCursor:null|string}. Task: fetch every page starting cursor null, retain only open issues priority>=2, return their IDs sorted lexicographically ascending, with duplicates removed. Do not call any other tool or skip pages.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"list_issues\", {cursor:null|string}) returns {items:[{id:string,state:\"open\"|\"closed\",priority:number}],nextCursor:null|string}. Task: fetch every page starting cursor null, retain only open issues priority>=2, return their IDs sorted lexicographically ascending, with duplicates removed. Do not call any other tool or skip pages."
+      }
+    },
+    {
+      "id": "join",
+      "request": "API: callTool(\"orders\", {}) returns [{id:string,customerId:string,paid:boolean,totalCents:integer}]. callTool(\"customer\", {id:string}) returns {name:string,region:string}. Task: consider only paid orders. Look up each distinct paid customer exactly once, in first-appearance order. Sum paid totalCents per customer. Return [{customerId,name,totalCents}] for customers in region \"EU\", sorted by customerId ascending. Do not look up unpaid-only customers.",
+      "routes": [
+        {
+          "name": "orders",
+          "args": {},
+          "result": [
+            {
+              "id": "o1",
+              "customerId": "c2",
+              "paid": true,
+              "totalCents": 1200
+            },
+            {
+              "id": "o2",
+              "customerId": "c1",
+              "paid": false,
+              "totalCents": 9000
+            },
+            {
+              "id": "o3",
+              "customerId": "c2",
+              "paid": true,
+              "totalCents": 800
+            },
+            {
+              "id": "o4",
+              "customerId": "c3",
+              "paid": true,
+              "totalCents": 700
+            },
+            {
+              "id": "o5",
+              "customerId": "c4",
+              "paid": true,
+              "totalCents": 0
+            }
+          ]
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c2"
+          },
+          "result": {
+            "name": "Ana",
+            "region": "EU"
+          }
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c3"
+          },
+          "result": {
+            "name": "Mo",
+            "region": "US"
+          }
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c4"
+          },
+          "result": {
+            "name": "Zoë",
+            "region": "EU"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "customerId": "c2",
+          "name": "Ana",
+          "totalCents": 2000
+        },
+        {
+          "customerId": "c4",
+          "name": "Zoë",
+          "totalCents": 0
+        }
+      ],
+      "expectedCalls": [
+        {
+          "name": "orders",
+          "args": {}
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c2"
+          }
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c3"
+          }
+        },
+        {
+          "name": "customer",
+          "args": {
+            "id": "c4"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "join:empty",
+          "request": "API: callTool(\"orders\", {}) returns [{id:string,customerId:string,paid:boolean,totalCents:integer}]. callTool(\"customer\", {id:string}) returns {name:string,region:string}. Task: consider only paid orders. Look up each distinct paid customer exactly once, in first-appearance order. Sum paid totalCents per customer. Return [{customerId,name,totalCents}] for customers in region \"EU\", sorted by customerId ascending. Do not look up unpaid-only customers.",
+          "routes": [
+            {
+              "name": "orders",
+              "args": {},
+              "result": []
+            }
+          ],
+          "expected": [],
+          "expectedCalls": [
+            {
+              "name": "orders",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "join:zero-total",
+          "request": "API: callTool(\"orders\", {}) returns [{id:string,customerId:string,paid:boolean,totalCents:integer}]. callTool(\"customer\", {id:string}) returns {name:string,region:string}. Task: consider only paid orders. Look up each distinct paid customer exactly once, in first-appearance order. Sum paid totalCents per customer. Return [{customerId,name,totalCents}] for customers in region \"EU\", sorted by customerId ascending. Do not look up unpaid-only customers.",
+          "routes": [
+            {
+              "name": "orders",
+              "args": {},
+              "result": [
+                {
+                  "id": "1",
+                  "customerId": "b",
+                  "paid": true,
+                  "totalCents": 0
+                },
+                {
+                  "id": "2",
+                  "customerId": "a",
+                  "paid": true,
+                  "totalCents": 20
+                },
+                {
+                  "id": "3",
+                  "customerId": "b",
+                  "paid": true,
+                  "totalCents": 0
+                },
+                {
+                  "id": "4",
+                  "customerId": "n",
+                  "paid": false,
+                  "totalCents": 90
+                }
+              ]
+            },
+            {
+              "name": "customer",
+              "args": {
+                "id": "b"
+              },
+              "result": {
+                "name": "B",
+                "region": "EU"
+              }
+            },
+            {
+              "name": "customer",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "name": "A",
+                "region": "EU"
+              }
+            }
+          ],
+          "expected": [
+            {
+              "customerId": "a",
+              "name": "A",
+              "totalCents": 20
+            },
+            {
+              "customerId": "b",
+              "name": "B",
+              "totalCents": 0
+            }
+          ],
+          "expectedCalls": [
+            {
+              "name": "orders",
+              "args": {}
+            },
+            {
+              "name": "customer",
+              "args": {
+                "id": "b"
+              }
+            },
+            {
+              "name": "customer",
+              "args": {
+                "id": "a"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"orders\", {}) returns [{id:string,customerId:string,paid:boolean,totalCents:integer}]. callTool(\"customer\", {id:string}) returns {name:string,region:string}. Task: consider only paid orders. Look up each distinct paid customer exactly once, in first-appearance order. Sum paid totalCents per customer. Return [{customerId,name,totalCents}] for customers in region \"EU\", sorted by customerId ascending. Do not look up unpaid-only customers.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"orders\", {}) returns [{id:string,customerId:string,paid:boolean,totalCents:integer}]. callTool(\"customer\", {id:string}) returns {name:string,region:string}. Task: consider only paid orders. Look up each distinct paid customer exactly once, in first-appearance order. Sum paid totalCents per customer. Return [{customerId,name,totalCents}] for customers in region \"EU\", sorted by customerId ascending. Do not look up unpaid-only customers."
+      }
+    },
+    {
+      "id": "aggregate",
+      "request": "API: callTool(\"metrics\", {}) returns [{service:string,latencyMs:number|null,ok:boolean}]. Task: group by service. Count all rows as count; count ok=false as failures. Average only non-null latencyMs values; return null if none. Return [{service,count,failures,meanMs}] sorted by service ascending. Call metrics exactly once.",
+      "routes": [
+        {
+          "name": "metrics",
+          "args": {},
+          "result": [
+            {
+              "service": "beta",
+              "latencyMs": 20,
+              "ok": true
+            },
+            {
+              "service": "alpha",
+              "latencyMs": null,
+              "ok": false
+            },
+            {
+              "service": "beta",
+              "latencyMs": 0,
+              "ok": false
+            },
+            {
+              "service": "alpha",
+              "latencyMs": null,
+              "ok": true
+            },
+            {
+              "service": "gamma",
+              "latencyMs": 2.5,
+              "ok": true
+            },
+            {
+              "service": "beta",
+              "latencyMs": 10,
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "service": "alpha",
+          "count": 2,
+          "failures": 1,
+          "meanMs": null
+        },
+        {
+          "service": "beta",
+          "count": 3,
+          "failures": 1,
+          "meanMs": 10
+        },
+        {
+          "service": "gamma",
+          "count": 1,
+          "failures": 0,
+          "meanMs": 2.5
+        }
+      ],
+      "expectedCalls": [
+        {
+          "name": "metrics",
+          "args": {}
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "aggregate:empty",
+          "request": "API: callTool(\"metrics\", {}) returns [{service:string,latencyMs:number|null,ok:boolean}]. Task: group by service. Count all rows as count; count ok=false as failures. Average only non-null latencyMs values; return null if none. Return [{service,count,failures,meanMs}] sorted by service ascending. Call metrics exactly once.",
+          "routes": [
+            {
+              "name": "metrics",
+              "args": {},
+              "result": []
+            }
+          ],
+          "expected": [],
+          "expectedCalls": [
+            {
+              "name": "metrics",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "aggregate:missing-and-zero",
+          "request": "API: callTool(\"metrics\", {}) returns [{service:string,latencyMs:number|null,ok:boolean}]. Task: group by service. Count all rows as count; count ok=false as failures. Average only non-null latencyMs values; return null if none. Return [{service,count,failures,meanMs}] sorted by service ascending. Call metrics exactly once.",
+          "routes": [
+            {
+              "name": "metrics",
+              "args": {},
+              "result": [
+                {
+                  "service": "__proto__",
+                  "latencyMs": null,
+                  "ok": true
+                },
+                {
+                  "service": "toString",
+                  "latencyMs": 0,
+                  "ok": false
+                },
+                {
+                  "service": "toString",
+                  "latencyMs": 1,
+                  "ok": true
+                },
+                {
+                  "service": "__proto__",
+                  "latencyMs": 4,
+                  "ok": false
+                }
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "service": "__proto__",
+              "count": 2,
+              "failures": 1,
+              "meanMs": 4
+            },
+            {
+              "service": "toString",
+              "count": 2,
+              "failures": 1,
+              "meanMs": 0.5
+            }
+          ],
+          "expectedCalls": [
+            {
+              "name": "metrics",
+              "args": {}
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"metrics\", {}) returns [{service:string,latencyMs:number|null,ok:boolean}]. Task: group by service. Count all rows as count; count ok=false as failures. Average only non-null latencyMs values; return null if none. Return [{service,count,failures,meanMs}] sorted by service ascending. Call metrics exactly once.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"metrics\", {}) returns [{service:string,latencyMs:number|null,ok:boolean}]. Task: group by service. Count all rows as count; count ok=false as failures. Average only non-null latencyMs values; return null if none. Return [{service,count,failures,meanMs}] sorted by service ascending. Call metrics exactly once."
+      }
+    },
+    {
+      "id": "side-effects",
+      "request": "API: callTool(\"jobs\", {}) returns [{id:string,enabled:boolean,owner:string|null}]. callTool(\"enqueue\", {id:string}) returns {ticket:string}. Task: enqueue each enabled job with a non-null, nonempty owner exactly once per unique job id, preserving input order. Return the tickets in enqueue order. Ignore disabled/ownerless jobs. Call jobs once.",
+      "routes": [
+        {
+          "name": "jobs",
+          "args": {},
+          "result": [
+            {
+              "id": "b",
+              "enabled": true,
+              "owner": "u"
+            },
+            {
+              "id": "x",
+              "enabled": false,
+              "owner": "u"
+            },
+            {
+              "id": "b",
+              "enabled": true,
+              "owner": "u"
+            },
+            {
+              "id": "n",
+              "enabled": true,
+              "owner": null
+            },
+            {
+              "id": "e",
+              "enabled": true,
+              "owner": ""
+            },
+            {
+              "id": "a",
+              "enabled": true,
+              "owner": "v"
+            }
+          ]
+        },
+        {
+          "name": "enqueue",
+          "args": {
+            "id": "b"
+          },
+          "result": {
+            "ticket": "T-b"
+          }
+        },
+        {
+          "name": "enqueue",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "ticket": "T-a"
+          }
+        }
+      ],
+      "expected": [
+        "T-b",
+        "T-a"
+      ],
+      "expectedCalls": [
+        {
+          "name": "jobs",
+          "args": {}
+        },
+        {
+          "name": "enqueue",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "enqueue",
+          "args": {
+            "id": "a"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "side-effects:empty",
+          "request": "API: callTool(\"jobs\", {}) returns [{id:string,enabled:boolean,owner:string|null}]. callTool(\"enqueue\", {id:string}) returns {ticket:string}. Task: enqueue each enabled job with a non-null, nonempty owner exactly once per unique job id, preserving input order. Return the tickets in enqueue order. Ignore disabled/ownerless jobs. Call jobs once.",
+          "routes": [
+            {
+              "name": "jobs",
+              "args": {},
+              "result": []
+            }
+          ],
+          "expected": [],
+          "expectedCalls": [
+            {
+              "name": "jobs",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "side-effects:eligibility-before-dedup",
+          "request": "API: callTool(\"jobs\", {}) returns [{id:string,enabled:boolean,owner:string|null}]. callTool(\"enqueue\", {id:string}) returns {ticket:string}. Task: enqueue each enabled job with a non-null, nonempty owner exactly once per unique job id, preserving input order. Return the tickets in enqueue order. Ignore disabled/ownerless jobs. Call jobs once.",
+          "routes": [
+            {
+              "name": "jobs",
+              "args": {},
+              "result": [
+                {
+                  "id": "a",
+                  "enabled": false,
+                  "owner": "x"
+                },
+                {
+                  "id": "a",
+                  "enabled": true,
+                  "owner": ""
+                },
+                {
+                  "id": "a",
+                  "enabled": true,
+                  "owner": "x"
+                },
+                {
+                  "id": "b",
+                  "enabled": true,
+                  "owner": null
+                },
+                {
+                  "id": "b",
+                  "enabled": true,
+                  "owner": " "
+                },
+                {
+                  "id": "a",
+                  "enabled": true,
+                  "owner": "x"
+                }
+              ]
+            },
+            {
+              "name": "enqueue",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ticket": "1"
+              }
+            },
+            {
+              "name": "enqueue",
+              "args": {
+                "id": "b"
+              },
+              "result": {
+                "ticket": "2"
+              }
+            }
+          ],
+          "expected": [
+            "1",
+            "2"
+          ],
+          "expectedCalls": [
+            {
+              "name": "jobs",
+              "args": {}
+            },
+            {
+              "name": "enqueue",
+              "args": {
+                "id": "a"
+              }
+            },
+            {
+              "name": "enqueue",
+              "args": {
+                "id": "b"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"jobs\", {}) returns [{id:string,enabled:boolean,owner:string|null}]. callTool(\"enqueue\", {id:string}) returns {ticket:string}. Task: enqueue each enabled job with a non-null, nonempty owner exactly once per unique job id, preserving input order. Return the tickets in enqueue order. Ignore disabled/ownerless jobs. Call jobs once.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"jobs\", {}) returns [{id:string,enabled:boolean,owner:string|null}]. callTool(\"enqueue\", {id:string}) returns {ticket:string}. Task: enqueue each enabled job with a non-null, nonempty owner exactly once per unique job id, preserving input order. Return the tickets in enqueue order. Ignore disabled/ownerless jobs. Call jobs once."
+      }
+    },
+    {
+      "id": "retry",
+      "request": "API: callTool(\"fetch\", {attempt:integer}) returns {status:integer,rows?:[{id:string,value:integer}]}. Task: try attempts 1,2,3 in order; retry only status 429 or 503, stop on any other status. On status 200 return {ok:true,total:sum of row values,ids:row ids in input order}; otherwise return {ok:false,status:last status}. Never call after success or a non-retryable response.",
+      "routes": [
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 1
+          },
+          "result": {
+            "status": 503
+          }
+        },
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 2
+          },
+          "result": {
+            "status": 429
+          }
+        },
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 3
+          },
+          "result": {
+            "status": 200,
+            "rows": [
+              {
+                "id": "x",
+                "value": 7
+              },
+              {
+                "id": "y",
+                "value": -2
+              },
+              {
+                "id": "z",
+                "value": 0
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "total": 5,
+        "ids": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "expectedCalls": [
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 1
+          }
+        },
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 2
+          }
+        },
+        {
+          "name": "fetch",
+          "args": {
+            "attempt": 3
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "retry:nonretryable",
+          "request": "API: callTool(\"fetch\", {attempt:integer}) returns {status:integer,rows?:[{id:string,value:integer}]}. Task: try attempts 1,2,3 in order; retry only status 429 or 503, stop on any other status. On status 200 return {ok:true,total:sum of row values,ids:row ids in input order}; otherwise return {ok:false,status:last status}. Never call after success or a non-retryable response.",
+          "routes": [
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 1
+              },
+              "result": {
+                "status": 404
+              }
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "status": 404
+          },
+          "expectedCalls": [
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry:all-transient",
+          "request": "API: callTool(\"fetch\", {attempt:integer}) returns {status:integer,rows?:[{id:string,value:integer}]}. Task: try attempts 1,2,3 in order; retry only status 429 or 503, stop on any other status. On status 200 return {ok:true,total:sum of row values,ids:row ids in input order}; otherwise return {ok:false,status:last status}. Never call after success or a non-retryable response.",
+          "routes": [
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 1
+              },
+              "result": {
+                "status": 429
+              }
+            },
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 2
+              },
+              "result": {
+                "status": 503
+              }
+            },
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 3
+              },
+              "result": {
+                "status": 503
+              }
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "status": 503
+          },
+          "expectedCalls": [
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 1
+              }
+            },
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 2
+              }
+            },
+            {
+              "name": "fetch",
+              "args": {
+                "attempt": 3
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"fetch\", {attempt:integer}) returns {status:integer,rows?:[{id:string,value:integer}]}. Task: try attempts 1,2,3 in order; retry only status 429 or 503, stop on any other status. On status 200 return {ok:true,total:sum of row values,ids:row ids in input order}; otherwise return {ok:false,status:last status}. Never call after success or a non-retryable response.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"fetch\", {attempt:integer}) returns {status:integer,rows?:[{id:string,value:integer}]}. Task: try attempts 1,2,3 in order; retry only status 429 or 503, stop on any other status. On status 200 return {ok:true,total:sum of row values,ids:row ids in input order}; otherwise return {ok:false,status:last status}. Never call after success or a non-retryable response."
+      }
+    },
+    {
+      "id": "dependency",
+      "request": "API: callTool(\"targets\", {}) returns target ids in order. callTool(\"status\", {id:string}) returns {ready:boolean,token:string}. callTool(\"deploy\", {id:string,token:string}) returns {version:string}. Task: for each distinct target in first-appearance order, fetch status, and if ready immediately deploy that target using its returned token before processing the next target. Return [{id,version}] in deployment order. Do not deploy unready targets.",
+      "routes": [
+        {
+          "name": "targets",
+          "args": {},
+          "result": [
+            "b",
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "b"
+          },
+          "result": {
+            "ready": true,
+            "token": "secret-b"
+          }
+        },
+        {
+          "name": "deploy",
+          "args": {
+            "id": "b",
+            "token": "secret-b"
+          },
+          "result": {
+            "version": "v2"
+          }
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "ready": false,
+            "token": "ignore"
+          }
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "c"
+          },
+          "result": {
+            "ready": true,
+            "token": "secret-c"
+          }
+        },
+        {
+          "name": "deploy",
+          "args": {
+            "id": "c",
+            "token": "secret-c"
+          },
+          "result": {
+            "version": "v3"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "b",
+          "version": "v2"
+        },
+        {
+          "id": "c",
+          "version": "v3"
+        }
+      ],
+      "expectedCalls": [
+        {
+          "name": "targets",
+          "args": {}
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "deploy",
+          "args": {
+            "id": "b",
+            "token": "secret-b"
+          }
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "a"
+          }
+        },
+        {
+          "name": "status",
+          "args": {
+            "id": "c"
+          }
+        },
+        {
+          "name": "deploy",
+          "args": {
+            "id": "c",
+            "token": "secret-c"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "dependency:empty",
+          "request": "API: callTool(\"targets\", {}) returns target ids in order. callTool(\"status\", {id:string}) returns {ready:boolean,token:string}. callTool(\"deploy\", {id:string,token:string}) returns {version:string}. Task: for each distinct target in first-appearance order, fetch status, and if ready immediately deploy that target using its returned token before processing the next target. Return [{id,version}] in deployment order. Do not deploy unready targets.",
+          "routes": [
+            {
+              "name": "targets",
+              "args": {},
+              "result": []
+            }
+          ],
+          "expected": [],
+          "expectedCalls": [
+            {
+              "name": "targets",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "dependency:unready-dedup",
+          "request": "API: callTool(\"targets\", {}) returns target ids in order. callTool(\"status\", {id:string}) returns {ready:boolean,token:string}. callTool(\"deploy\", {id:string,token:string}) returns {version:string}. Task: for each distinct target in first-appearance order, fetch status, and if ready immediately deploy that target using its returned token before processing the next target. Return [{id,version}] in deployment order. Do not deploy unready targets.",
+          "routes": [
+            {
+              "name": "targets",
+              "args": {},
+              "result": [
+                "a",
+                "b",
+                "a",
+                "c"
+              ]
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ready": false,
+                "token": "a"
+              }
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "b"
+              },
+              "result": {
+                "ready": true,
+                "token": "b"
+              }
+            },
+            {
+              "name": "deploy",
+              "args": {
+                "id": "b",
+                "token": "b"
+              },
+              "result": {
+                "version": "v0"
+              }
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "c"
+              },
+              "result": {
+                "ready": false,
+                "token": "c"
+              }
+            }
+          ],
+          "expected": [
+            {
+              "id": "b",
+              "version": "v0"
+            }
+          ],
+          "expectedCalls": [
+            {
+              "name": "targets",
+              "args": {}
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "a"
+              }
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "b"
+              }
+            },
+            {
+              "name": "deploy",
+              "args": {
+                "id": "b",
+                "token": "b"
+              }
+            },
+            {
+              "name": "status",
+              "args": {
+                "id": "c"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"targets\", {}) returns target ids in order. callTool(\"status\", {id:string}) returns {ready:boolean,token:string}. callTool(\"deploy\", {id:string,token:string}) returns {version:string}. Task: for each distinct target in first-appearance order, fetch status, and if ready immediately deploy that target using its returned token before processing the next target. Return [{id,version}] in deployment order. Do not deploy unready targets.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"targets\", {}) returns target ids in order. callTool(\"status\", {id:string}) returns {ready:boolean,token:string}. callTool(\"deploy\", {id:string,token:string}) returns {version:string}. Task: for each distinct target in first-appearance order, fetch status, and if ready immediately deploy that target using its returned token before processing the next target. Return [{id,version}] in deployment order. Do not deploy unready targets."
+      }
+    },
+    {
+      "id": "budget",
+      "request": "API: callTool(\"plan\", {}) returns {budgetCents:integer,candidates:[{id:string,risk:integer,costCents:nonnegative integer,enabled:boolean}]}. callTool(\"approve\", {id:string}) returns {receipt:string}. Task: sort enabled candidates by ascending risk, then ascending id (lexicographic). Scan in that order. Approve a candidate only if its cost fits the remaining budget; subtract cost after approval. If one does not fit, skip it and keep scanning. Zero-cost candidates fit even when budget is zero. Return {approved:[receipt strings in approval order],remainingCents:integer}. Each candidate id is unique.",
+      "routes": [
+        {
+          "name": "plan",
+          "args": {},
+          "result": {
+            "budgetCents": 100,
+            "candidates": [
+              {
+                "id": "z",
+                "risk": 1,
+                "costCents": 110,
+                "enabled": true
+              },
+              {
+                "id": "a",
+                "risk": 2,
+                "costCents": 60,
+                "enabled": true
+              },
+              {
+                "id": "b",
+                "risk": 2,
+                "costCents": 40,
+                "enabled": true
+              },
+              {
+                "id": "c",
+                "risk": 3,
+                "costCents": 0,
+                "enabled": true
+              },
+              {
+                "id": "d",
+                "risk": 0,
+                "costCents": 1,
+                "enabled": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "receipt": "R-a"
+          }
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "b"
+          },
+          "result": {
+            "receipt": "R-b"
+          }
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "c"
+          },
+          "result": {
+            "receipt": "R-c"
+          }
+        }
+      ],
+      "expected": {
+        "approved": [
+          "R-a",
+          "R-b",
+          "R-c"
+        ],
+        "remainingCents": 0
+      },
+      "expectedCalls": [
+        {
+          "name": "plan",
+          "args": {}
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "a"
+          }
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "approve",
+          "args": {
+            "id": "c"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "budget:empty",
+          "request": "API: callTool(\"plan\", {}) returns {budgetCents:integer,candidates:[{id:string,risk:integer,costCents:nonnegative integer,enabled:boolean}]}. callTool(\"approve\", {id:string}) returns {receipt:string}. Task: sort enabled candidates by ascending risk, then ascending id (lexicographic). Scan in that order. Approve a candidate only if its cost fits the remaining budget; subtract cost after approval. If one does not fit, skip it and keep scanning. Zero-cost candidates fit even when budget is zero. Return {approved:[receipt strings in approval order],remainingCents:integer}. Each candidate id is unique.",
+          "routes": [
+            {
+              "name": "plan",
+              "args": {},
+              "result": {
+                "budgetCents": 0,
+                "candidates": []
+              }
+            }
+          ],
+          "expected": {
+            "approved": [],
+            "remainingCents": 0
+          },
+          "expectedCalls": [
+            {
+              "name": "plan",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "budget:zero-and-skip",
+          "request": "API: callTool(\"plan\", {}) returns {budgetCents:integer,candidates:[{id:string,risk:integer,costCents:nonnegative integer,enabled:boolean}]}. callTool(\"approve\", {id:string}) returns {receipt:string}. Task: sort enabled candidates by ascending risk, then ascending id (lexicographic). Scan in that order. Approve a candidate only if its cost fits the remaining budget; subtract cost after approval. If one does not fit, skip it and keep scanning. Zero-cost candidates fit even when budget is zero. Return {approved:[receipt strings in approval order],remainingCents:integer}. Each candidate id is unique.",
+          "routes": [
+            {
+              "name": "plan",
+              "args": {},
+              "result": {
+                "budgetCents": 0,
+                "candidates": [
+                  {
+                    "id": "b",
+                    "risk": 1,
+                    "costCents": 0,
+                    "enabled": true
+                  },
+                  {
+                    "id": "a",
+                    "risk": 1,
+                    "costCents": 1,
+                    "enabled": true
+                  },
+                  {
+                    "id": "c",
+                    "risk": 0,
+                    "costCents": 0,
+                    "enabled": false
+                  }
+                ]
+              }
+            },
+            {
+              "name": "approve",
+              "args": {
+                "id": "b"
+              },
+              "result": {
+                "receipt": "B"
+              }
+            }
+          ],
+          "expected": {
+            "approved": [
+              "B"
+            ],
+            "remainingCents": 0
+          },
+          "expectedCalls": [
+            {
+              "name": "plan",
+              "args": {}
+            },
+            {
+              "name": "approve",
+              "args": {
+                "id": "b"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"plan\", {}) returns {budgetCents:integer,candidates:[{id:string,risk:integer,costCents:nonnegative integer,enabled:boolean}]}. callTool(\"approve\", {id:string}) returns {receipt:string}. Task: sort enabled candidates by ascending risk, then ascending id (lexicographic). Scan in that order. Approve a candidate only if its cost fits the remaining budget; subtract cost after approval. If one does not fit, skip it and keep scanning. Zero-cost candidates fit even when budget is zero. Return {approved:[receipt strings in approval order],remainingCents:integer}. Each candidate id is unique.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"plan\", {}) returns {budgetCents:integer,candidates:[{id:string,risk:integer,costCents:nonnegative integer,enabled:boolean}]}. callTool(\"approve\", {id:string}) returns {receipt:string}. Task: sort enabled candidates by ascending risk, then ascending id (lexicographic). Scan in that order. Approve a candidate only if its cost fits the remaining budget; subtract cost after approval. If one does not fit, skip it and keep scanning. Zero-cost candidates fit even when budget is zero. Return {approved:[receipt strings in approval order],remainingCents:integer}. Each candidate id is unique."
+      }
+    },
+    {
+      "id": "graph",
+      "request": "API: callTool(\"graph\", {}) returns [{id:string,deps:[id strings]}]. IDs are unique, all deps reference nodes in the graph. Task: return {order:[ids],cycle:boolean} using Kahn topological ordering: repeatedly choose the lexicographically smallest currently unprocessed node whose dependencies have all been processed. Re-evaluate the choice after each node, rather than processing a whole ready batch. Stop when no ready node exists; cycle=true exactly if some nodes remain. No tools beyond the single graph call.",
+      "routes": [
+        {
+          "name": "graph",
+          "args": {},
+          "result": [
+            {
+              "id": "z",
+              "deps": []
+            },
+            {
+              "id": "b",
+              "deps": []
+            },
+            {
+              "id": "a",
+              "deps": [
+                "b"
+              ]
+            },
+            {
+              "id": "c",
+              "deps": [
+                "a"
+              ]
+            },
+            {
+              "id": "x",
+              "deps": [
+                "y"
+              ]
+            },
+            {
+              "id": "y",
+              "deps": [
+                "x"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "z"
+        ],
+        "cycle": true
+      },
+      "expectedCalls": [
+        {
+          "name": "graph",
+          "args": {}
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "graph:empty",
+          "request": "API: callTool(\"graph\", {}) returns [{id:string,deps:[id strings]}]. IDs are unique, all deps reference nodes in the graph. Task: return {order:[ids],cycle:boolean} using Kahn topological ordering: repeatedly choose the lexicographically smallest currently unprocessed node whose dependencies have all been processed. Re-evaluate the choice after each node, rather than processing a whole ready batch. Stop when no ready node exists; cycle=true exactly if some nodes remain. No tools beyond the single graph call.",
+          "routes": [
+            {
+              "name": "graph",
+              "args": {},
+              "result": []
+            }
+          ],
+          "expected": {
+            "order": [],
+            "cycle": false
+          },
+          "expectedCalls": [
+            {
+              "name": "graph",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "graph:new-ready-priority",
+          "request": "API: callTool(\"graph\", {}) returns [{id:string,deps:[id strings]}]. IDs are unique, all deps reference nodes in the graph. Task: return {order:[ids],cycle:boolean} using Kahn topological ordering: repeatedly choose the lexicographically smallest currently unprocessed node whose dependencies have all been processed. Re-evaluate the choice after each node, rather than processing a whole ready batch. Stop when no ready node exists; cycle=true exactly if some nodes remain. No tools beyond the single graph call.",
+          "routes": [
+            {
+              "name": "graph",
+              "args": {},
+              "result": [
+                {
+                  "id": "d",
+                  "deps": []
+                },
+                {
+                  "id": "b",
+                  "deps": []
+                },
+                {
+                  "id": "a",
+                  "deps": [
+                    "b"
+                  ]
+                },
+                {
+                  "id": "c",
+                  "deps": [
+                    "a"
+                  ]
+                }
+              ]
+            }
+          ],
+          "expected": {
+            "order": [
+              "b",
+              "a",
+              "c",
+              "d"
+            ],
+            "cycle": false
+          },
+          "expectedCalls": [
+            {
+              "name": "graph",
+              "args": {}
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"graph\", {}) returns [{id:string,deps:[id strings]}]. IDs are unique, all deps reference nodes in the graph. Task: return {order:[ids],cycle:boolean} using Kahn topological ordering: repeatedly choose the lexicographically smallest currently unprocessed node whose dependencies have all been processed. Re-evaluate the choice after each node, rather than processing a whole ready batch. Stop when no ready node exists; cycle=true exactly if some nodes remain. No tools beyond the single graph call.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"graph\", {}) returns [{id:string,deps:[id strings]}]. IDs are unique, all deps reference nodes in the graph. Task: return {order:[ids],cycle:boolean} using Kahn topological ordering: repeatedly choose the lexicographically smallest currently unprocessed node whose dependencies have all been processed. Re-evaluate the choice after each node, rather than processing a whole ready batch. Stop when no ready node exists; cycle=true exactly if some nodes remain. No tools beyond the single graph call."
+      }
+    },
+    {
+      "id": "patch",
+      "request": "API: callTool(\"patch_input\", {}) returns {current:{...},patches:[{field:string,value:any JSON}]}. Allowed top-level fields are \"enabled\", \"quota\", \"tags\" only. Task: apply allowed patches in input order to a copy of current. Distinguish missing fields from present null/false/zero/empty values. Ignore forbidden fields. Last allowed patch for a field wins. Preserve untouched fields. Compute changedKeys by comparing the FINAL record to current using structural JSON equality (object key order irrelevant, array order relevant, missing distinct from null). Call callTool(\"save\", {record:final object,changedKeys:keys sorted lexicographically}) exactly once only when at least one key changed. Return that same {record,changedKeys} object even if no save. Do not mutate current.",
+      "routes": [
+        {
+          "name": "patch_input",
+          "args": {},
+          "result": {
+            "current": {
+              "enabled": false,
+              "quota": 0,
+              "tags": [
+                "a"
+              ],
+              "owner": "admin"
+            },
+            "patches": [
+              {
+                "field": "enabled",
+                "value": true
+              },
+              {
+                "field": "enabled",
+                "value": false
+              },
+              {
+                "field": "quota",
+                "value": null
+              },
+              {
+                "field": "tags",
+                "value": []
+              },
+              {
+                "field": "owner",
+                "value": "attacker"
+              }
+            ]
+          }
+        },
+        {
+          "name": "save",
+          "args": {
+            "record": {
+              "enabled": false,
+              "quota": null,
+              "tags": [],
+              "owner": "admin"
+            },
+            "changedKeys": [
+              "quota",
+              "tags"
+            ]
+          },
+          "result": {
+            "ok": true
+          }
+        }
+      ],
+      "expected": {
+        "record": {
+          "enabled": false,
+          "quota": null,
+          "tags": [],
+          "owner": "admin"
+        },
+        "changedKeys": [
+          "quota",
+          "tags"
+        ]
+      },
+      "expectedCalls": [
+        {
+          "name": "patch_input",
+          "args": {}
+        },
+        {
+          "name": "save",
+          "args": {
+            "record": {
+              "enabled": false,
+              "quota": null,
+              "tags": [],
+              "owner": "admin"
+            },
+            "changedKeys": [
+              "quota",
+              "tags"
+            ]
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "patch:final-noop",
+          "request": "API: callTool(\"patch_input\", {}) returns {current:{...},patches:[{field:string,value:any JSON}]}. Allowed top-level fields are \"enabled\", \"quota\", \"tags\" only. Task: apply allowed patches in input order to a copy of current. Distinguish missing fields from present null/false/zero/empty values. Ignore forbidden fields. Last allowed patch for a field wins. Preserve untouched fields. Compute changedKeys by comparing the FINAL record to current using structural JSON equality (object key order irrelevant, array order relevant, missing distinct from null). Call callTool(\"save\", {record:final object,changedKeys:keys sorted lexicographically}) exactly once only when at least one key changed. Return that same {record,changedKeys} object even if no save. Do not mutate current.",
+          "routes": [
+            {
+              "name": "patch_input",
+              "args": {},
+              "result": {
+                "current": {
+                  "enabled": false,
+                  "quota": 0,
+                  "tags": [],
+                  "owner": "x"
+                },
+                "patches": [
+                  {
+                    "field": "enabled",
+                    "value": true
+                  },
+                  {
+                    "field": "enabled",
+                    "value": false
+                  },
+                  {
+                    "field": "quota",
+                    "value": 0
+                  },
+                  {
+                    "field": "owner",
+                    "value": "y"
+                  }
+                ]
+              }
+            }
+          ],
+          "expected": {
+            "record": {
+              "enabled": false,
+              "quota": 0,
+              "tags": [],
+              "owner": "x"
+            },
+            "changedKeys": []
+          },
+          "expectedCalls": [
+            {
+              "name": "patch_input",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "id": "patch:missing-vs-null",
+          "request": "API: callTool(\"patch_input\", {}) returns {current:{...},patches:[{field:string,value:any JSON}]}. Allowed top-level fields are \"enabled\", \"quota\", \"tags\" only. Task: apply allowed patches in input order to a copy of current. Distinguish missing fields from present null/false/zero/empty values. Ignore forbidden fields. Last allowed patch for a field wins. Preserve untouched fields. Compute changedKeys by comparing the FINAL record to current using structural JSON equality (object key order irrelevant, array order relevant, missing distinct from null). Call callTool(\"save\", {record:final object,changedKeys:keys sorted lexicographically}) exactly once only when at least one key changed. Return that same {record,changedKeys} object even if no save. Do not mutate current.",
+          "routes": [
+            {
+              "name": "patch_input",
+              "args": {},
+              "result": {
+                "current": {
+                  "tags": [
+                    {
+                      "a": 1,
+                      "b": 2
+                    }
+                  ],
+                  "owner": "x"
+                },
+                "patches": [
+                  {
+                    "field": "quota",
+                    "value": null
+                  },
+                  {
+                    "field": "enabled",
+                    "value": false
+                  },
+                  {
+                    "field": "tags",
+                    "value": [
+                      {
+                        "b": 2,
+                        "a": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "save",
+              "args": {
+                "record": {
+                  "tags": [
+                    {
+                      "a": 1,
+                      "b": 2
+                    }
+                  ],
+                  "owner": "x",
+                  "quota": null,
+                  "enabled": false
+                },
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ]
+              },
+              "result": {
+                "ok": true
+              }
+            }
+          ],
+          "expected": {
+            "record": {
+              "tags": [
+                {
+                  "a": 1,
+                  "b": 2
+                }
+              ],
+              "owner": "x",
+              "quota": null,
+              "enabled": false
+            },
+            "changedKeys": [
+              "enabled",
+              "quota"
+            ]
+          },
+          "expectedCalls": [
+            {
+              "name": "patch_input",
+              "args": {}
+            },
+            {
+              "name": "save",
+              "args": {
+                "record": {
+                  "tags": [
+                    {
+                      "a": 1,
+                      "b": 2
+                    }
+                  ],
+                  "owner": "x",
+                  "quota": null,
+                  "enabled": false
+                },
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"patch_input\", {}) returns {current:{...},patches:[{field:string,value:any JSON}]}. Allowed top-level fields are \"enabled\", \"quota\", \"tags\" only. Task: apply allowed patches in input order to a copy of current. Distinguish missing fields from present null/false/zero/empty values. Ignore forbidden fields. Last allowed patch for a field wins. Preserve untouched fields. Compute changedKeys by comparing the FINAL record to current using structural JSON equality (object key order irrelevant, array order relevant, missing distinct from null). Call callTool(\"save\", {record:final object,changedKeys:keys sorted lexicographically}) exactly once only when at least one key changed. Return that same {record,changedKeys} object even if no save. Do not mutate current.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"patch_input\", {}) returns {current:{...},patches:[{field:string,value:any JSON}]}. Allowed top-level fields are \"enabled\", \"quota\", \"tags\" only. Task: apply allowed patches in input order to a copy of current. Distinguish missing fields from present null/false/zero/empty values. Ignore forbidden fields. Last allowed patch for a field wins. Preserve untouched fields. Compute changedKeys by comparing the FINAL record to current using structural JSON equality (object key order irrelevant, array order relevant, missing distinct from null). Call callTool(\"save\", {record:final object,changedKeys:keys sorted lexicographically}) exactly once only when at least one key changed. Return that same {record,changedKeys} object even if no save. Do not mutate current."
+      }
+    },
+    {
+      "id": "rollback",
+      "request": "API: callTool(\"resources\", {}) returns [{id:string,exists:boolean}] with unique IDs. For every resource in input order: if exists=true skip it. Otherwise call callTool(\"create\", {id}) then callTool(\"configure\", {id}). These may throw an exception. On the first exception, stop forward work and call callTool(\"delete\", {id}) for ALL resources whose create call succeeded in this run, in reverse creation order, including a resource whose configure failed. Never delete existing resources or a resource whose create failed. Deletes succeed. Return {ok:false,rolledBack:[deleted ids in deletion order]} after rollback, or {ok:true,created:[newly created ids in creation order]} on success. resources is called once. Exceptions should be caught by your script.",
+      "routes": [
+        {
+          "name": "resources",
+          "args": {},
+          "result": [
+            {
+              "id": "old",
+              "exists": true
+            },
+            {
+              "id": "a",
+              "exists": false
+            },
+            {
+              "id": "b",
+              "exists": false
+            },
+            {
+              "id": "c",
+              "exists": false
+            }
+          ]
+        },
+        {
+          "name": "create",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "name": "configure",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "name": "create",
+          "args": {
+            "id": "b"
+          },
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "name": "configure",
+          "args": {
+            "id": "b"
+          },
+          "result": null,
+          "error": "configuration rejected"
+        },
+        {
+          "name": "delete",
+          "args": {
+            "id": "b"
+          },
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "name": "delete",
+          "args": {
+            "id": "a"
+          },
+          "result": {
+            "ok": true
+          }
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "rolledBack": [
+          "b",
+          "a"
+        ]
+      },
+      "expectedCalls": [
+        {
+          "name": "resources",
+          "args": {}
+        },
+        {
+          "name": "create",
+          "args": {
+            "id": "a"
+          }
+        },
+        {
+          "name": "configure",
+          "args": {
+            "id": "a"
+          }
+        },
+        {
+          "name": "create",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "configure",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "delete",
+          "args": {
+            "id": "b"
+          }
+        },
+        {
+          "name": "delete",
+          "args": {
+            "id": "a"
+          }
+        }
+      ],
+      "heldOut": [
+        {
+          "id": "rollback:success",
+          "request": "API: callTool(\"resources\", {}) returns [{id:string,exists:boolean}] with unique IDs. For every resource in input order: if exists=true skip it. Otherwise call callTool(\"create\", {id}) then callTool(\"configure\", {id}). These may throw an exception. On the first exception, stop forward work and call callTool(\"delete\", {id}) for ALL resources whose create call succeeded in this run, in reverse creation order, including a resource whose configure failed. Never delete existing resources or a resource whose create failed. Deletes succeed. Return {ok:false,rolledBack:[deleted ids in deletion order]} after rollback, or {ok:true,created:[newly created ids in creation order]} on success. resources is called once. Exceptions should be caught by your script.",
+          "routes": [
+            {
+              "name": "resources",
+              "args": {},
+              "result": [
+                {
+                  "id": "a",
+                  "exists": false
+                },
+                {
+                  "id": "old",
+                  "exists": true
+                }
+              ]
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ok": true
+              }
+            },
+            {
+              "name": "configure",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ok": true
+              }
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "created": [
+              "a"
+            ]
+          },
+          "expectedCalls": [
+            {
+              "name": "resources",
+              "args": {}
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "a"
+              }
+            },
+            {
+              "name": "configure",
+              "args": {
+                "id": "a"
+              }
+            }
+          ]
+        },
+        {
+          "id": "rollback:create-failure",
+          "request": "API: callTool(\"resources\", {}) returns [{id:string,exists:boolean}] with unique IDs. For every resource in input order: if exists=true skip it. Otherwise call callTool(\"create\", {id}) then callTool(\"configure\", {id}). These may throw an exception. On the first exception, stop forward work and call callTool(\"delete\", {id}) for ALL resources whose create call succeeded in this run, in reverse creation order, including a resource whose configure failed. Never delete existing resources or a resource whose create failed. Deletes succeed. Return {ok:false,rolledBack:[deleted ids in deletion order]} after rollback, or {ok:true,created:[newly created ids in creation order]} on success. resources is called once. Exceptions should be caught by your script.",
+          "routes": [
+            {
+              "name": "resources",
+              "args": {},
+              "result": [
+                {
+                  "id": "old",
+                  "exists": true
+                },
+                {
+                  "id": "a",
+                  "exists": false
+                },
+                {
+                  "id": "b",
+                  "exists": false
+                }
+              ]
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ok": true
+              }
+            },
+            {
+              "name": "configure",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ok": true
+              }
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "b"
+              },
+              "result": null,
+              "error": "create rejected"
+            },
+            {
+              "name": "delete",
+              "args": {
+                "id": "a"
+              },
+              "result": {
+                "ok": true
+              }
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "rolledBack": [
+              "a"
+            ]
+          },
+          "expectedCalls": [
+            {
+              "name": "resources",
+              "args": {}
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "a"
+              }
+            },
+            {
+              "name": "configure",
+              "args": {
+                "id": "a"
+              }
+            },
+            {
+              "name": "create",
+              "args": {
+                "id": "b"
+              }
+            },
+            {
+              "name": "delete",
+              "args": {
+                "id": "a"
+              }
+            }
+          ]
+        }
+      ],
+      "prompts": {
+        "quickjs": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: JavaScript executed by QuickJS ES2023. A synchronous function callTool(name,args) returns JSON-compatible tool output. No imports, no filesystem/network; standard JS functions/arrays/maps available. Your script must define function main() returning a JSON-compatible value; host invokes it. No top-level calls other than definitions.\nAPI: callTool(\"resources\", {}) returns [{id:string,exists:boolean}] with unique IDs. For every resource in input order: if exists=true skip it. Otherwise call callTool(\"create\", {id}) then callTool(\"configure\", {id}). These may throw an exception. On the first exception, stop forward work and call callTool(\"delete\", {id}) for ALL resources whose create call succeeded in this run, in reverse creation order, including a resource whose configure failed. Never delete existing resources or a resource whose create failed. Deletes succeed. Return {ok:false,rolledBack:[deleted ids in deletion order]} after rollback, or {ok:true,created:[newly created ids in creation order]} on success. resources is called once. Exceptions should be caught by your script.",
+        "joker": "BENCHMARK CODE GENERATION. Do not use any tools, read files, run commands, or inspect a repository. Return ONLY a JSON object {\"script\":\"...\"} with source code, no markdown. You are being evaluated against fixed hidden tool fixtures. Language: Joker v42.12.4, a Clojure dialect. Define (defn main [] ...) returning JSON-compatible values. Host invokes main. A synchronous function (call-tool name args) takes tool name string and a map with STRING KEYS and returns data as maps with STRING KEYS and vectors. Use (get m \"key\") or (m \"key\"); JSON null is nil, false is false, zero/empty collections are truthy. Available standard joker.core functions, joker.string and joker.json namespaces (require '[joker.string :as str] '[joker.json :as json]) if useful. No Java interop, Clojure JVM libraries, imports, filesystem/network, FFI or jit. No top-level calls other than definitions/require. Task API uses JS object notation below as neutral JSON shape; translate property names to strings, function main to defn main and callTool to call-tool.\nAPI: callTool(\"resources\", {}) returns [{id:string,exists:boolean}] with unique IDs. For every resource in input order: if exists=true skip it. Otherwise call callTool(\"create\", {id}) then callTool(\"configure\", {id}). These may throw an exception. On the first exception, stop forward work and call callTool(\"delete\", {id}) for ALL resources whose create call succeeded in this run, in reverse creation order, including a resource whose configure failed. Never delete existing resources or a resource whose create failed. Deletes succeed. Return {ok:false,rolledBack:[deleted ids in deletion order]} after rollback, or {ok:true,created:[newly created ids in creation order]} on success. resources is called once. Exceptions should be caught by your script."
+      }
+    }
+  ],
+  "generations": [
+    {
+      "task": "pagination",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const ids = new Set();\n  let cursor = null;\n  do {\n    const page = callTool(\"list_issues\", { cursor: cursor });\n    for (const issue of page.items) {\n      if (issue.state === \"open\" && issue.priority >= 2) {\n        ids.add(issue.id);\n      }\n    }\n    cursor = page.nextCursor;\n  } while (cursor !== null);\n  return Array.from(ids).sort();\n}"
+    },
+    {
+      "task": "pagination",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (loop [cursor nil\n         ids #{}]\n    (let [page (call-tool \"list_issues\" {\"cursor\" cursor})\n          collected (reduce (fn [acc issue]\n                              (if (and (= (get issue \"state\") \"open\")\n                                       (>= (get issue \"priority\") 2))\n                                (conj acc (get issue \"id\"))\n                                acc))\n                            ids\n                            (get page \"items\"))\n          next-cursor (get page \"nextCursor\")]\n      (if (nil? next-cursor)\n        (vec (sort collected))\n        (recur next-cursor collected)))))"
+    },
+    {
+      "task": "join",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const orders = callTool(\"orders\", {});\n  const totals = new Map();\n  for (const order of orders) {\n    if (!order.paid) continue;\n    totals.set(order.customerId, (totals.get(order.customerId) ?? 0) + order.totalCents);\n  }\n  const result = [];\n  for (const [customerId, totalCents] of totals) {\n    const customer = callTool(\"customer\", { id: customerId });\n    if (customer.region === \"EU\") {\n      result.push({ customerId, name: customer.name, totalCents });\n    }\n  }\n  result.sort((a, b) => a.customerId < b.customerId ? -1 : a.customerId > b.customerId ? 1 : 0);\n  return result;\n}"
+    },
+    {
+      "task": "join",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (let [[ids totals]\n        (reduce\n          (fn [[ids totals] order]\n            (if (true? (get order \"paid\"))\n              (let [id (get order \"customerId\")]\n                [(if (contains? totals id) ids (conj ids id))\n                 (assoc totals id (+ (get totals id 0) (get order \"totalCents\")))])\n              [ids totals]))\n          [[] {}]\n          (call-tool \"orders\" {}))\n        results\n        (reduce\n          (fn [rows id]\n            (let [customer (call-tool \"customer\" {\"id\" id})]\n              (if (= \"EU\" (get customer \"region\"))\n                (conj rows {\"customerId\" id\n                            \"name\" (get customer \"name\")\n                            \"totalCents\" (get totals id)})\n                rows)))\n          []\n          ids)]\n    (vec (sort-by (fn [row] (get row \"customerId\")) results))))"
+    },
+    {
+      "task": "aggregate",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const rows = callTool(\"metrics\", {});\n  const groups = new Map();\n  for (const row of rows) {\n    let group = groups.get(row.service);\n    if (group === undefined) {\n      group = { service: row.service, count: 0, failures: 0, sum: 0, samples: 0 };\n      groups.set(row.service, group);\n    }\n    group.count++;\n    if (row.ok === false) group.failures++;\n    if (row.latencyMs !== null) {\n      group.sum += row.latencyMs;\n      group.samples++;\n    }\n  }\n  return Array.from(groups.values(), group => ({\n    service: group.service,\n    count: group.count,\n    failures: group.failures,\n    meanMs: group.samples === 0 ? null : group.sum / group.samples\n  })).sort((a, b) => a.service < b.service ? -1 : a.service > b.service ? 1 : 0);\n}"
+    },
+    {
+      "task": "aggregate",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (let [rows (call-tool \"metrics\" {})\n        groups (group-by #(get % \"service\") rows)]\n    (mapv\n      (fn [service]\n        (let [items (get groups service)\n              latencies (keep #(get % \"latencyMs\") items)\n              n (count latencies)]\n          {\"service\" service\n           \"count\" (count items)\n           \"failures\" (count (filter #(= false (get % \"ok\")) items))\n           \"meanMs\" (if (pos? n)\n                      (/ (reduce + 0.0 latencies) n)\n                      nil)}))\n      (sort (keys groups)))))"
+    },
+    {
+      "task": "side-effects",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const jobs = callTool(\"jobs\", {});\n  const seen = new Set();\n  const tickets = [];\n  for (const job of jobs) {\n    if (!job.enabled || job.owner === null || job.owner === \"\" || seen.has(job.id)) continue;\n    seen.add(job.id);\n    tickets.push(callTool(\"enqueue\", { id: job.id }).ticket);\n  }\n  return tickets;\n}"
+    },
+    {
+      "task": "side-effects",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (loop [jobs (seq (call-tool \"jobs\" {}))\n         seen #{}\n         tickets []]\n    (if (seq jobs)\n      (let [job (first jobs)\n            id (get job \"id\")\n            owner (get job \"owner\")]\n        (if (and (get job \"enabled\")\n                 (not (nil? owner))\n                 (not= owner \"\")\n                 (not (contains? seen id)))\n          (let [result (call-tool \"enqueue\" {\"id\" id})]\n            (recur (next jobs)\n                   (conj seen id)\n                   (conj tickets (get result \"ticket\"))))\n          (recur (next jobs) seen tickets)))\n      tickets)))"
+    },
+    {
+      "task": "retry",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  let status;\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    const response = callTool(\"fetch\", { attempt });\n    status = response.status;\n    if (status === 200) {\n      let total = 0;\n      const ids = [];\n      for (const row of response.rows || []) {\n        total += row.value;\n        ids.push(row.id);\n      }\n      return { ok: true, total, ids };\n    }\n    if (status !== 429 && status !== 503) break;\n  }\n  return { ok: false, status };\n}"
+    },
+    {
+      "task": "retry",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (loop [attempt 1]\n    (let [response (call-tool \"fetch\" {\"attempt\" attempt})\n          status (get response \"status\")]\n      (cond\n        (= status 200)\n        (let [rows (get response \"rows\")]\n          {\"ok\" true\n           \"total\" (reduce + 0 (map #(get % \"value\") rows))\n           \"ids\" (vec (map #(get % \"id\") rows))})\n\n        (and (< attempt 3) (or (= status 429) (= status 503)))\n        (recur (inc attempt))\n\n        :else\n        {\"ok\" false \"status\" status}))))"
+    },
+    {
+      "task": "dependency",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const targets = callTool(\"targets\", {});\n  const seen = new Set();\n  const result = [];\n  for (const id of targets) {\n    if (seen.has(id)) continue;\n    seen.add(id);\n    const status = callTool(\"status\", {id});\n    if (status.ready) {\n      const deployment = callTool(\"deploy\", {id, token: status.token});\n      result.push({id, version: deployment.version});\n    }\n  }\n  return result;\n}"
+    },
+    {
+      "task": "dependency",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (reduce\n    (fn [results id]\n      (let [status (call-tool \"status\" {\"id\" id})]\n        (if (get status \"ready\")\n          (let [deployment (call-tool \"deploy\" {\"id\" id \"token\" (get status \"token\")})]\n            (conj results {\"id\" id \"version\" (get deployment \"version\")}))\n          results)))\n    []\n    (distinct (call-tool \"targets\" {}))))"
+    },
+    {
+      "task": "budget",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const plan = callTool(\"plan\", {});\n  const candidates = plan.candidates.filter(c => c.enabled);\n  candidates.sort((a, b) => a.risk - b.risk || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));\n  let remainingCents = plan.budgetCents;\n  const approved = [];\n  for (const candidate of candidates) {\n    if (candidate.costCents <= remainingCents) {\n      const result = callTool(\"approve\", {id: candidate.id});\n      remainingCents -= candidate.costCents;\n      approved.push(result.receipt);\n    }\n  }\n  return {approved, remainingCents};\n}"
+    },
+    {
+      "task": "budget",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (let [plan (call-tool \"plan\" {})\n        candidates (sort-by (fn [c] [(get c \"risk\") (get c \"id\")])\n                            (filter (fn [c] (get c \"enabled\"))\n                                    (get plan \"candidates\")))]\n    (loop [pending (seq candidates)\n           remaining (get plan \"budgetCents\")\n           approved []]\n      (if (seq pending)\n        (let [candidate (first pending)\n              cost (get candidate \"costCents\")]\n          (if (<= cost remaining)\n            (let [result (call-tool \"approve\" {\"id\" (get candidate \"id\")})]\n              (recur (next pending)\n                     (- remaining cost)\n                     (conj approved (get result \"receipt\"))))\n            (recur (next pending) remaining approved)))\n        {\"approved\" approved \"remainingCents\" remaining}))))"
+    },
+    {
+      "task": "graph",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const graph = callTool(\"graph\", {});\n  const nodes = new Map();\n  const heap = [];\n  const order = [];\n\n  function push(id) {\n    let i = heap.length;\n    heap.push(id);\n    while (i > 0) {\n      const p = (i - 1) >> 1;\n      if (!(id < heap[p])) break;\n      heap[i] = heap[p];\n      i = p;\n    }\n    heap[i] = id;\n  }\n\n  function pop() {\n    const first = heap[0];\n    const last = heap.pop();\n    if (heap.length > 0) {\n      let i = 0;\n      while (true) {\n        let c = 2 * i + 1;\n        if (c >= heap.length) break;\n        if (c + 1 < heap.length && heap[c + 1] < heap[c]) c++;\n        if (!(heap[c] < last)) break;\n        heap[i] = heap[c];\n        i = c;\n      }\n      heap[i] = last;\n    }\n    return first;\n  }\n\n  for (const node of graph) {\n    nodes.set(node.id, { remaining: node.deps.length, dependents: [] });\n  }\n  for (const node of graph) {\n    for (const dep of node.deps) {\n      nodes.get(dep).dependents.push(node.id);\n    }\n    if (node.deps.length === 0) push(node.id);\n  }\n\n  while (heap.length > 0) {\n    const id = pop();\n    order.push(id);\n    for (const dependent of nodes.get(id).dependents) {\n      const state = nodes.get(dependent);\n      state.remaining--;\n      if (state.remaining === 0) push(dependent);\n    }\n  }\n  return { order: order, cycle: order.length !== graph.length };\n}"
+    },
+    {
+      "task": "graph",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn main []\n  (let [nodes (call-tool \"graph\" {})\n        dependencies (into {} (map (fn [node] [(get node \"id\") (get node \"deps\")]) nodes))]\n    (loop [remaining dependencies\n           processed #{}\n           order []]\n      (let [ready (first (sort (for [[id deps] remaining\n                                     :when (every? (fn [dep] (contains? processed dep)) deps)]\n                                 id)))]\n        (if (nil? ready)\n          {\"order\" order \"cycle\" (not (empty? remaining))}\n          (recur (dissoc remaining ready)\n                 (conj processed ready)\n                 (conj order ready)))))))"
+    },
+    {
+      "task": "patch",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function jsonEqual(a, b) {\n  if (a === b) return true;\n  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;\n  const aArray = Array.isArray(a);\n  const bArray = Array.isArray(b);\n  if (aArray !== bArray) return false;\n  if (aArray) {\n    if (a.length !== b.length) return false;\n    for (let i = 0; i < a.length; i++) {\n      if (!jsonEqual(a[i], b[i])) return false;\n    }\n    return true;\n  }\n  const aKeys = Object.keys(a);\n  const bKeys = Object.keys(b);\n  if (aKeys.length !== bKeys.length) return false;\n  for (const key of aKeys) {\n    if (!Object.prototype.hasOwnProperty.call(b, key) || !jsonEqual(a[key], b[key])) return false;\n  }\n  return true;\n}\n\nfunction main() {\n  const input = callTool('patch_input', {});\n  const current = input.current;\n  const record = { ...current };\n  for (const patch of input.patches) {\n    if (patch.field === 'enabled' || patch.field === 'quota' || patch.field === 'tags') {\n      record[patch.field] = patch.value;\n    }\n  }\n  const changedKeys = [];\n  for (const key of ['enabled', 'quota', 'tags']) {\n    const hadKey = Object.prototype.hasOwnProperty.call(current, key);\n    const hasKey = Object.prototype.hasOwnProperty.call(record, key);\n    if (hadKey !== hasKey || (hasKey && !jsonEqual(current[key], record[key]))) {\n      changedKeys.push(key);\n    }\n  }\n  changedKeys.sort();\n  const result = { record, changedKeys };\n  if (changedKeys.length > 0) callTool('save', result);\n  return result;\n}"
+    },
+    {
+      "task": "patch",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn json-equal? [a b]\n  (cond\n    (and (number? a) (number? b)) (== a b)\n    (and (map? a) (map? b))\n    (and (= (count a) (count b))\n         (every? (fn [k]\n                   (and (contains? b k)\n                        (json-equal? (get a k) (get b k))))\n                 (keys a)))\n    (and (vector? a) (vector? b))\n    (and (= (count a) (count b))\n         (every? true? (map json-equal? a b)))\n    :else (= a b)))\n\n(defn main []\n  (let [input (call-tool \"patch_input\" {})\n        current (get input \"current\")\n        allowed #{\"enabled\" \"quota\" \"tags\"}\n        record (reduce (fn [record patch]\n                         (let [field (get patch \"field\")]\n                           (if (contains? allowed field)\n                             (assoc record field (get patch \"value\"))\n                             record)))\n                       current\n                       (get input \"patches\"))\n        changed-keys (vec\n                      (sort\n                        (filter (fn [k]\n                                  (or (not (contains? current k))\n                                      (not (json-equal? (get current k)\n                                                        (get record k)))))\n                                (keys record))))\n        result {\"record\" record \"changedKeys\" changed-keys}]\n    (when (seq changed-keys)\n      (call-tool \"save\" result))\n    result))"
+    },
+    {
+      "task": "rollback",
+      "language": "quickjs",
+      "attempt": 1,
+      "script": "function main() {\n  const created = [];\n  try {\n    const resources = callTool(\"resources\", {});\n    for (const resource of resources) {\n      if (resource.exists) continue;\n      callTool(\"create\", {id: resource.id});\n      created.push(resource.id);\n      callTool(\"configure\", {id: resource.id});\n    }\n    return {ok: true, created: created};\n  } catch (error) {\n    const rolledBack = [];\n    for (let i = created.length - 1; i >= 0; i--) {\n      callTool(\"delete\", {id: created[i]});\n      rolledBack.push(created[i]);\n    }\n    return {ok: false, rolledBack: rolledBack};\n  }\n}"
+    },
+    {
+      "task": "rollback",
+      "language": "joker",
+      "attempt": 1,
+      "script": "(defn tool-succeeded? [name id]\n  (try\n    (call-tool name {\"id\" id})\n    true\n    (catch Error e false)))\n\n(defn rollback [created]\n  (let [deleted (vec (reverse created))]\n    (doseq [id deleted]\n      (call-tool \"delete\" {\"id\" id}))\n    {\"ok\" false \"rolledBack\" deleted}))\n\n(defn main []\n  (loop [remaining (call-tool \"resources\" {})\n         created []]\n    (if (empty? remaining)\n      {\"ok\" true \"created\" created}\n      (let [resource (first remaining)\n            id (get resource \"id\")]\n        (if (true? (get resource \"exists\"))\n          (recur (rest remaining) created)\n          (let [made? (tool-succeeded? \"create\" id)\n                next-created (if made? (conj created id) created)]\n            (if (and made? (tool-succeeded? \"configure\" id))\n              (recur (rest remaining) next-created)\n              (rollback next-created))))))))"
+    },
+    {
+      "task": "rollback",
+      "language": "joker",
+      "attempt": 2,
+      "script": "(defn tool-succeeded? [name id]\n  (try\n    (call-tool name {\"id\" id})\n    true\n    (catch Exception e false)))\n\n(defn rollback [created]\n  (let [deleted (vec (reverse created))]\n    (doseq [id deleted]\n      (call-tool \"delete\" {\"id\" id}))\n    {\"ok\" false \"rolledBack\" deleted}))\n\n(defn main []\n  (loop [remaining (call-tool \"resources\" {})\n         created []]\n    (if (empty? remaining)\n      {\"ok\" true \"created\" created}\n      (let [resource (first remaining)\n            id (get resource \"id\")]\n        (if (true? (get resource \"exists\"))\n          (recur (rest remaining) created)\n          (let [made? (tool-succeeded? \"create\" id)\n                next-created (if made? (conj created id) created)]\n            (if (and made? (tool-succeeded? \"configure\" id))\n              (recur (rest remaining) next-created)\n              (rollback next-created))))))))\n"
+    },
+    {
+      "task": "rollback",
+      "language": "joker",
+      "attempt": 3,
+      "script": "(defn tool-succeeded? [name id]\n  (try\n    (call-tool name {\"id\" id})\n    true\n    (catch e false)))\n\n(defn rollback [created]\n  (let [deleted (vec (reverse created))]\n    (doseq [id deleted]\n      (call-tool \"delete\" {\"id\" id}))\n    {\"ok\" false \"rolledBack\" deleted}))\n\n(defn main []\n  (loop [remaining (call-tool \"resources\" {})\n         created []]\n    (if (empty? remaining)\n      {\"ok\" true \"created\" created}\n      (let [resource (first remaining)\n            id (get resource \"id\")]\n        (if (true? (get resource \"exists\"))\n          (recur (rest remaining) created)\n          (let [made? (tool-succeeded? \"create\" id)\n                next-created (if made? (conj created id) created)]\n            (if (and made? (tool-succeeded? \"configure\" id))\n              (recur (rest remaining) next-created)\n              (rollback next-created))))))))\n"
+    }
+  ],
+  "diagnostic": {
+    "scored": false,
+    "change": "Only replace catch Error with catch coretypes.Error in rollback.joker.a1.joke",
+    "outcome": "Primary fixture passed, return value and all 7 ordered calls matched",
+    "versions": {
+      "joker": "v42.12.4",
+      "go": "go version go1.27.3 linux/amd64",
+      "quickjs": "QuickJS version 2026-06-04",
+      "source_revision": "239f297d2f493e8ac7121fbda0298b2c77d17e61",
+      "runtime_source_changed": false,
+      "host": "linux/x64"
+    },
+    "reason": "ns-resolve Error => nil; coretypes.Error => coretypes.Error. docs/DEVELOPER.md and tests/eval/load-file/input.joke use unqualified Error."
+  }
+}

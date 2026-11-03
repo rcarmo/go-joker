@@ -1,0 +1,10 @@
+(defn main []
+  (reduce
+    (fn [results id]
+      (let [status (call-tool "status" {"id" id})]
+        (if (get status "ready")
+          (let [deployment (call-tool "deploy" {"id" id "token" (get status "token")})]
+            (conj results {"id" id "version" (get deployment "version")}))
+          results)))
+    []
+    (distinct (call-tool "targets" {}))))

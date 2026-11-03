@@ -1,0 +1,15 @@
+(defn main []
+  (loop [cursor nil
+         ids #{}]
+    (let [page (call-tool "list_issues" {"cursor" cursor})
+          collected (reduce (fn [acc issue]
+                              (if (and (= (get issue "state") "open")
+                                       (>= (get issue "priority") 2))
+                                (conj acc (get issue "id"))
+                                acc))
+                            ids
+                            (get page "items"))
+          next-cursor (get page "nextCursor")]
+      (if (nil? next-cursor)
+        (vec (sort collected))
+        (recur next-cursor collected)))))

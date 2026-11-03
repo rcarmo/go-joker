@@ -97,8 +97,12 @@ type WasmBuffer struct {
 }
 
 var wasmBufferIDs atomic.Uint64
-var numericPrimitives sync.Map        // map[*Var]coretypes.Object, registered before user rebinding
-func RegisterNumericPrimitive(v *Var) { numericPrimitives.LoadOrStore(v, v.Value) }
+var numericPrimitives sync.Map // map[*Var]coretypes.Object, registered before user rebinding
+func RegisterNumericPrimitive(v *Var) {
+	if v != nil {
+		numericPrimitives.LoadOrStore(v, v.Value)
+	}
+}
 func numericPrimitiveEqual(a coretypes.Object, b interface{}) bool {
 	if a == nil || b == nil {
 		return false

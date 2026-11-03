@@ -5556,6 +5556,7 @@ var TYPES coretypes.Registry = coretypes.Registry{
 }
 
 func init() {
+	installPublicTypeNames()
 	coretypes.RuntimeTypes = &TYPE
 	coretypes.NumberCompare = coretypes.CompareNumbers
 	coretypes.NumberEquals = coretypes.NumberEqualsDefault

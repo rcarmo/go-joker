@@ -1,0 +1,14 @@
+(defn main []
+  (let [nodes (call-tool "graph" {})
+        dependencies (into {} (map (fn [node] [(get node "id") (get node "deps")]) nodes))]
+    (loop [remaining dependencies
+           processed #{}
+           order []]
+      (let [ready (first (sort (for [[id deps] remaining
+                                     :when (every? (fn [dep] (contains? processed dep)) deps)]
+                                 id)))]
+        (if (nil? ready)
+          {"order" order "cycle" (not (empty? remaining))}
+          (recur (dissoc remaining ready)
+                 (conj processed ready)
+                 (conj order ready)))))))

@@ -1,0 +1,15 @@
+(defn main []
+  (let [rows (call-tool "metrics" {})
+        groups (group-by #(get % "service") rows)]
+    (mapv
+      (fn [service]
+        (let [items (get groups service)
+              latencies (keep #(get % "latencyMs") items)
+              n (count latencies)]
+          {"service" service
+           "count" (count items)
+           "failures" (count (filter #(= false (get % "ok")) items))
+           "meanMs" (if (pos? n)
+                      (/ (reduce + 0.0 latencies) n)
+                      nil)}))
+      (sort (keys groups)))))

@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -4926,5 +4927,96 @@ func TestAuditSIMDStringCountAndNthSemantics(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestPublicTypeNamesResolutionIdentityAndMetadata(t *testing.T) {
+	entries := coretypes.PublicTypeNames(&TYPE)
+	seen := map[string]bool{}
+	pointers := map[*coretypes.Type]bool{}
+	table := reflect.ValueOf(TYPE)
+	nonNil := 0
+	for i := 0; i < table.NumField(); i++ {
+		if !table.Field(i).IsNil() {
+			nonNil++
+		}
+	}
+	if len(entries) != nonNil {
+		t.Fatalf("public table incomplete: %d != %d", len(entries), nonNil)
+	}
+	for _, entry := range entries {
+		if pointers[entry.Type] {
+			t.Fatalf("duplicate pointer %s", entry.Name)
+		}
+		pointers[entry.Type] = true
+		if seen[entry.Name] {
+			t.Fatalf("duplicate public name %s", entry.Name)
+		}
+		seen[entry.Name] = true
+		want := entry.Type
+		for _, name := range append([]string{entry.Name}, entry.Aliases...) {
+			if got := TYPES.Lookup(STRINGS.Intern(name)); got != want {
+				t.Fatalf("%s registry=%v want %v", name, got, want)
+			}
+			if got := evalTestScript(t, name); got != want {
+				t.Fatalf("%s parse=%v want same type", name, got)
+			}
+			if got := evalTestScript(t, "(ns-resolve *ns* '"+name+")"); got != want {
+				t.Fatalf("%s ns-resolve=%v", name, got)
+			}
+		}
+		if want.Name != entry.Name || want.ToString(false) != entry.Name {
+			t.Fatalf("public display %s: %s", entry.Name, want.Name)
+		}
+		if want.GetMeta() == nil {
+			t.Fatalf("missing metadata %s", entry.Name)
+		}
+		if meta := want.GetMeta(); meta != nil {
+			ok, n := meta.Get(KEYWORDS.name)
+			if !ok || n.(coretypes.String).S != entry.Name {
+				t.Fatalf("public metadata %s=%v", entry.Name, n)
+			}
+		}
+	}
+	// Registry scope is explicit, never based on arbitrary package-prefix stripping.
+	if TYPES.Lookup(STRINGS.Intern("InfoHolder")) != nil || TYPES.Lookup(STRINGS.Intern("coretypes.InfoHolder")) != nil {
+		t.Fatal("internal type exposed")
+	}
+	for _, alias := range []string{"coretypes.Error", "coretypes.Int", "corecollections.Vector"} {
+		if got := evalTestScript(t, "(hash "+alias+")"); got == nil {
+			t.Fatal("alias hash")
+		}
+	}
+}
+func TestPublicTypeNamesCatchHintsAndShadowing(t *testing.T) {
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	for _, source := range []string{
+		`(try (throw (ex-info "test" {})) (catch Error e 42))`,
+		`(try (throw (ex-info "test" {})) (catch coretypes.Error e 42))`,
+		`(let [Error 42] Error)`,
+	} {
+		result := evalTestScript(t, source)
+		GLOBAL_ENV.SetCurrentNamespace(original)
+		requireInt(t, result, 42)
+	}
+	GLOBAL_ENV.SetCurrentNamespace(GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "public-type-shadow")))
+	requireInt(t, evalTestScript(t, `(do (def Int 42) Int)`), 42)
+	if got := evalTestScript(t, `(joker.core/ns-resolve joker.core/*ns* 'Int)`); got != TYPE.Int {
+		t.Fatal("ns-resolve existing type-first precedence changed")
+	}
+	GLOBAL_ENV.SetCurrentNamespace(original)
+	for _, source := range []string{`(let [^Int n 42] n)`, `(let [^coretypes.Int n 42] n)`, `((fn [^Int n] n) 42)`} {
+		requireInt(t, evalTestScript(t, source), 42)
+	}
+	for _, name := range []string{"Int", "coretypes.Int"} {
+		symbol := coretypes.MakeSymbol(STRINGS.Intern, "n")
+		symbol = symbol.WithMeta(&corecollections.ArrayMap{Arr: []coretypes.Object{coretypes.MakeKeyword(STRINGS.Intern, "tag"), coretypes.MakeSymbol(STRINGS.Intern, name)}}).(coretypes.Symbol)
+		if typ := getTaggedType(symbol); typ != TYPE.Int {
+			t.Fatalf("hint resolution %s: %v", name, typ)
+		}
+	}
+	if got := evalTestScript(t, `(and (identical? Error coretypes.Error) (identical? Int coretypes.Int) (= (type 42) Int) (= (type 2.5) Double) (instance? Number 42) (instance? Vec []))`); !got.Equals(coretypes.MakeBoolean(true)) {
+		t.Fatalf("type contracts: %v", got)
 	}
 }

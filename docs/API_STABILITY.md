@@ -102,3 +102,9 @@ This document classifies go-joker public namespaces and major user-facing surfac
 - Beta namespaces may change, but changes should be documented in release notes.
 - Experimental namespaces can change when compiler/runtime work requires it, but regressions should become tests.
 - Internal/diagnostic namespaces should not be advertised as general application APIs.
+
+## Public type symbols
+
+Built-in types resolve by their Joker names, including `Error`, `Int`, `Double`, `Seq` and `Vector`. Qualified spellings previously exposed by extracted Go packages, such as `coretypes.Error` and `corecollections.Vector`, remain compatibility aliases to the same type objects. Display names and type metadata use the short public names. The alias set is explicit; internal Go types are not automatically language symbols.
+
+Local bindings and namespace Vars keep precedence over types in ordinary expression parsing. Existing `ns-resolve` behaviour checks registered type names first. Aliases do not introduce new Vars or alter type identity, hashing or reflection. `(catch Error e ...)` and supported type hints work with the public names; existing qualified spellings continue to work.

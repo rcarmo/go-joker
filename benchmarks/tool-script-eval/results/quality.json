@@ -1,0 +1,2822 @@
+{
+  "date": "2026-11-02T22:49:40.840Z",
+  "model": "github-copilot/gpt-6.1-sol",
+  "thinking": "provider default (delegate)",
+  "sandbox": false,
+  "versions": {
+    "joker": "v42.12.4",
+    "go": "go version go1.27.3 linux/amd64",
+    "quickjs": "QuickJS version 2026-06-04",
+    "source_revision": "239f297d2f493e8ac7121fbda0298b2c77d17e61",
+    "runtime_source_changed": false,
+    "host": "linux/x64"
+  },
+  "protocol": {
+    "tasks": 10,
+    "languages": 2,
+    "maxAttempts": 3,
+    "retry": "parse/runtime only; no retry on wrong answer",
+    "evaluation": "primary fixture determines allowed repairs; final scripts evaluated on two additional held-out fixtures; no performance evaluation",
+    "fixturesPerTask": 3
+  },
+  "results": [
+    {
+      "task": "pagination",
+      "quickjs": {
+        "file": "pagination.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p2"
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p3"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "pagination",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p2"
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "p3"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:dedup-boundary",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "A",
+                "a"
+              ],
+              "calls": [
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": null
+                  }
+                },
+                {
+                  "name": "list_issues",
+                  "args": {
+                    "cursor": "last"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "pagination.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p2"
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p3"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "pagination",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p2"
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "p3"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "a1",
+                "b3",
+                "z9"
+              ]
+            }
+          },
+          {
+            "fixture": "pagination:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "pagination:dedup-boundary",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "cursor": null
+                  },
+                  "name": "list_issues"
+                },
+                {
+                  "args": {
+                    "cursor": "last"
+                  },
+                  "name": "list_issues"
+                }
+              ],
+              "value": [
+                "A",
+                "a"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "join",
+      "quickjs": {
+        "file": "join.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c2"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c3"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c4"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "join",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c2"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c3"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "c4"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:zero-total",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "customerId": "a",
+                  "name": "A",
+                  "totalCents": 20
+                },
+                {
+                  "customerId": "b",
+                  "name": "B",
+                  "totalCents": 0
+                }
+              ],
+              "calls": [
+                {
+                  "name": "orders",
+                  "args": {}
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "customer",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "join.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "c2"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c3"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c4"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "join",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "c2"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c3"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "c4"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "c2",
+                  "name": "Ana",
+                  "totalCents": 2000
+                },
+                {
+                  "customerId": "c4",
+                  "name": "Zoë",
+                  "totalCents": 0
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "join:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "join:zero-total",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "orders"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "customer"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "customer"
+                }
+              ],
+              "value": [
+                {
+                  "customerId": "a",
+                  "name": "A",
+                  "totalCents": 20
+                },
+                {
+                  "customerId": "b",
+                  "name": "B",
+                  "totalCents": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "aggregate",
+      "quickjs": {
+        "file": "aggregate.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "alpha",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null
+                },
+                {
+                  "service": "beta",
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10
+                },
+                {
+                  "service": "gamma",
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "aggregate",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "alpha",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null
+                },
+                {
+                  "service": "beta",
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10
+                },
+                {
+                  "service": "gamma",
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:missing-and-zero",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "service": "__proto__",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 4
+                },
+                {
+                  "service": "toString",
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 0.5
+                }
+              ],
+              "calls": [
+                {
+                  "name": "metrics",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "aggregate.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null,
+                  "service": "alpha"
+                },
+                {
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10,
+                  "service": "beta"
+                },
+                {
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5,
+                  "service": "gamma"
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "aggregate",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": null,
+                  "service": "alpha"
+                },
+                {
+                  "count": 3,
+                  "failures": 1,
+                  "meanMs": 10,
+                  "service": "beta"
+                },
+                {
+                  "count": 1,
+                  "failures": 0,
+                  "meanMs": 2.5,
+                  "service": "gamma"
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "aggregate:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "aggregate:missing-and-zero",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "metrics"
+                }
+              ],
+              "value": [
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 4,
+                  "service": "__proto__"
+                },
+                {
+                  "count": 2,
+                  "failures": 1,
+                  "meanMs": 0.5,
+                  "service": "toString"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "side-effects",
+      "quickjs": {
+        "file": "side-effects.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "T-b",
+                "T-a"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "side-effects",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "T-b",
+                "T-a"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:eligibility-before-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                "1",
+                "2"
+              ],
+              "calls": [
+                {
+                  "name": "jobs",
+                  "args": {}
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "enqueue",
+                  "args": {
+                    "id": "b"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "side-effects.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "T-b",
+                "T-a"
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "side-effects",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "T-b",
+                "T-a"
+              ]
+            }
+          },
+          {
+            "fixture": "side-effects:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "side-effects:eligibility-before-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "jobs"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "enqueue"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "enqueue"
+                }
+              ],
+              "value": [
+                "1",
+                "2"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "retry",
+      "quickjs": {
+        "file": "retry.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "total": 5,
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "retry",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "total": 5,
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "retry:nonretryable",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "status": 404
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "retry:all-transient",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "status": 503
+              },
+              "calls": [
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 1
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 2
+                  }
+                },
+                {
+                  "name": "fetch",
+                  "args": {
+                    "attempt": 3
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "retry.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "ok": true,
+                "total": 5
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "retry",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ids": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "ok": true,
+                "total": 5
+              }
+            }
+          },
+          {
+            "fixture": "retry:nonretryable",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ok": false,
+                "status": 404
+              }
+            }
+          },
+          {
+            "fixture": "retry:all-transient",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {
+                    "attempt": 1
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 2
+                  },
+                  "name": "fetch"
+                },
+                {
+                  "args": {
+                    "attempt": 3
+                  },
+                  "name": "fetch"
+                }
+              ],
+              "value": {
+                "ok": false,
+                "status": 503
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "dependency",
+      "quickjs": {
+        "file": "dependency.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "dependency",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:unready-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v0"
+                }
+              ],
+              "calls": [
+                {
+                  "name": "targets",
+                  "args": {}
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "deploy",
+                  "args": {
+                    "id": "b",
+                    "token": "b"
+                  }
+                },
+                {
+                  "name": "status",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "dependency.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  },
+                  "name": "deploy"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "dependency",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "secret-b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "c",
+                    "token": "secret-c"
+                  },
+                  "name": "deploy"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v2"
+                },
+                {
+                  "id": "c",
+                  "version": "v3"
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "dependency:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                }
+              ],
+              "value": []
+            }
+          },
+          {
+            "fixture": "dependency:unready-dedup",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "targets"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "status"
+                },
+                {
+                  "args": {
+                    "id": "b",
+                    "token": "b"
+                  },
+                  "name": "deploy"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "status"
+                }
+              ],
+              "value": [
+                {
+                  "id": "b",
+                  "version": "v0"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "budget",
+      "quickjs": {
+        "file": "budget.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "budget",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "budget:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "budget:zero-and-skip",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "approved": [
+                  "B"
+                ],
+                "remainingCents": 0
+              },
+              "calls": [
+                {
+                  "name": "plan",
+                  "args": {}
+                },
+                {
+                  "name": "approve",
+                  "args": {
+                    "id": "b"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "budget.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "budget",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "a"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                },
+                {
+                  "args": {
+                    "id": "c"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "R-a",
+                  "R-b",
+                  "R-c"
+                ],
+                "remainingCents": 0
+              }
+            }
+          },
+          {
+            "fixture": "budget:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                }
+              ],
+              "value": {
+                "approved": [],
+                "remainingCents": 0
+              }
+            }
+          },
+          {
+            "fixture": "budget:zero-and-skip",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "plan"
+                },
+                {
+                  "args": {
+                    "id": "b"
+                  },
+                  "name": "approve"
+                }
+              ],
+              "value": {
+                "approved": [
+                  "B"
+                ],
+                "remainingCents": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "graph",
+      "quickjs": {
+        "file": "graph.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ],
+                "cycle": true
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "graph",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ],
+                "cycle": true
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "graph:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [],
+                "cycle": false
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "graph:new-ready-priority",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "d"
+                ],
+                "cycle": false
+              },
+              "calls": [
+                {
+                  "name": "graph",
+                  "args": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "graph.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": true,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ]
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "graph",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": true,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "z"
+                ]
+              }
+            }
+          },
+          {
+            "fixture": "graph:empty",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": false,
+                "order": []
+              }
+            }
+          },
+          {
+            "fixture": "graph:new-ready-priority",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "graph"
+                }
+              ],
+              "value": {
+                "cycle": false,
+                "order": [
+                  "b",
+                  "a",
+                  "c",
+                  "d"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "patch",
+      "quickjs": {
+        "file": "patch.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": null,
+                  "tags": [],
+                  "owner": "admin"
+                },
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "enabled": false,
+                      "quota": null,
+                      "tags": [],
+                      "owner": "admin"
+                    },
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "patch",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": null,
+                  "tags": [],
+                  "owner": "admin"
+                },
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "enabled": false,
+                      "quota": null,
+                      "tags": [],
+                      "owner": "admin"
+                    },
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "patch:final-noop",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "enabled": false,
+                  "quota": 0,
+                  "tags": [],
+                  "owner": "x"
+                },
+                "changedKeys": []
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "patch:missing-vs-null",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "record": {
+                  "tags": [
+                    {
+                      "b": 2,
+                      "a": 1
+                    }
+                  ],
+                  "owner": "x",
+                  "quota": null,
+                  "enabled": false
+                },
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "patch_input",
+                  "args": {}
+                },
+                {
+                  "name": "save",
+                  "args": {
+                    "record": {
+                      "tags": [
+                        {
+                          "b": 2,
+                          "a": 1
+                        }
+                      ],
+                      "owner": "x",
+                      "quota": null,
+                      "enabled": false
+                    },
+                    "changedKeys": [
+                      "enabled",
+                      "quota"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "patch.joker.a1.joke",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "admin",
+                      "quota": null,
+                      "tags": []
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "admin",
+                  "quota": null,
+                  "tags": []
+                }
+              }
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "patch",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "quota",
+                      "tags"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "admin",
+                      "quota": null,
+                      "tags": []
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "quota",
+                  "tags"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "admin",
+                  "quota": null,
+                  "tags": []
+                }
+              }
+            }
+          },
+          {
+            "fixture": "patch:final-noop",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                }
+              ],
+              "value": {
+                "changedKeys": [],
+                "record": {
+                  "enabled": false,
+                  "owner": "x",
+                  "quota": 0,
+                  "tags": []
+                }
+              }
+            }
+          },
+          {
+            "fixture": "patch:missing-vs-null",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "calls": [
+                {
+                  "args": {},
+                  "name": "patch_input"
+                },
+                {
+                  "args": {
+                    "changedKeys": [
+                      "enabled",
+                      "quota"
+                    ],
+                    "record": {
+                      "enabled": false,
+                      "owner": "x",
+                      "quota": null,
+                      "tags": [
+                        {
+                          "a": 1,
+                          "b": 2
+                        }
+                      ]
+                    }
+                  },
+                  "name": "save"
+                }
+              ],
+              "value": {
+                "changedKeys": [
+                  "enabled",
+                  "quota"
+                ],
+                "record": {
+                  "enabled": false,
+                  "owner": "x",
+                  "quota": null,
+                  "tags": [
+                    {
+                      "a": 1,
+                      "b": 2
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "rollback",
+      "quickjs": {
+        "file": "rollback.quickjs.a1.js",
+        "attempts": 1,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "b",
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "firstShot": true,
+        "primaryPassed": true,
+        "allPassed": true,
+        "fixtures": [
+          {
+            "fixture": "rollback",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "b",
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "rollback:success",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": true,
+                "created": [
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "fixture": "rollback:create-failure",
+            "ok": true,
+            "kind": "pass",
+            "exit": 0,
+            "actual": {
+              "value": {
+                "ok": false,
+                "rolledBack": [
+                  "a"
+                ]
+              },
+              "calls": [
+                {
+                  "name": "resources",
+                  "args": {}
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "configure",
+                  "args": {
+                    "id": "a"
+                  }
+                },
+                {
+                  "name": "create",
+                  "args": {
+                    "id": "b"
+                  }
+                },
+                {
+                  "name": "delete",
+                  "args": {
+                    "id": "a"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "joker": {
+        "file": "rollback.joker.a3.joke",
+        "attempts": 3,
+        "model": "github-copilot/gpt-6.1-sol",
+        "source": "fresh delegate; no tools used; reviewed before execution",
+        "repairs": [
+          {
+            "attempt": 1,
+            "error": "Parse error: Unable to resolve symbol: Error"
+          },
+          {
+            "attempt": 2,
+            "error": "Parse error: Unable to resolve symbol: Exception"
+          },
+          {
+            "attempt": 3,
+            "error": "Parse error: Unable to resolve symbol: e"
+          }
+        ],
+        "attemptResults": [
+          {
+            "attempt": 1,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: Error\n"
+          },
+          {
+            "attempt": 2,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: Exception\n"
+          },
+          {
+            "attempt": 3,
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          }
+        ],
+        "firstShot": false,
+        "primaryPassed": false,
+        "allPassed": false,
+        "fixtures": [
+          {
+            "fixture": "rollback",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          },
+          {
+            "fixture": "rollback:success",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          },
+          {
+            "fixture": "rollback:create-failure",
+            "ok": false,
+            "kind": "parse",
+            "exit": 1,
+            "error": "/workspace/tmp/go-joker/runs/tool-script-eval/quality-TaRRS7/run.joke:12:12: Parse error: Unable to resolve symbol: e\n"
+          }
+        ]
+      }
+    }
+  ]
+}

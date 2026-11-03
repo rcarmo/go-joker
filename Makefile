@@ -2,7 +2,7 @@ SHELL := /bin/bash
 
 GO ?= go
 # Latest stable release, updated together with go.mod and CI. No older override.
-GO_TOOLCHAIN := go1.27.1
+GO_TOOLCHAIN := go1.27.3
 override GOTOOLCHAIN := $(GO_TOOLCHAIN)
 export GOTOOLCHAIN
 ifeq ($(origin PROJECT_ORIGINAL_TMPDIR),undefined)
@@ -387,7 +387,7 @@ module-consumer-check: deps
 	$(GO) run ./tools/modulecheck .
 
 release-check: export PROFILE_TESTS=1
-release-check: toolchain-check arithmetic-docs-check release-hygiene-check release-supply-chain-check workflow-policy-check ai-check module-consumer-check
+release-check: toolchain-check public-types-check public-types-generator-test arithmetic-docs-check release-hygiene-check release-supply-chain-check workflow-policy-check ai-check module-consumer-check
 	git diff --check
 	$(GO) vet ./...
 	$(GO_TEST) ./... -- -timeout 10m -count=1
@@ -561,16 +561,108 @@ release-log:
 	@test -n "$(RUN_ID)"
 	gh run view "$(RUN_ID)" --repo "$(GH_REPO)" --log-failed
 
-release-commit:
+.PHONY: release-stage
+release-stage:
 	git config user.name "Rui Carmo"
 	git config user.email "rui.carmo@gmail.com"
 	git config --global user.name "Rui Carmo"
 	git config --global user.email "rui.carmo@gmail.com"
 	git diff --check
-	git add AGENTS.md Makefile README.md go.mod .github/workflows .circleci/config.yml core/runtime/version.go core/wasm_compile_runtime.go docs/WASM_EXECUTION.md docs/RELEASE_NOTES_$(TAG).md docs/images/sdl-wasm-fluid.png docs/joker.jit.html docs/main.js examples/README.md examples/graphics/sdl-wasm-fluid std/addmeta.tmpl std/fn.tmpl std/generate-std.joke std/jit.joke std/jit/a_jit.go std/jit/a_jit_slow_init.go std/jit/buffer.go std/jit/buffer_test.go std/jit/engine_test.go std/math/numeric_native.go std/package.tmpl tests/release_supply_chain_guard.sh
-	git commit -m "Release $(TAG): checked numeric WASM buffers and mixed SDL FFI example"
+	git add AGENTS.md Makefile README.md go.mod .github/workflows .circleci/config.yml core/runtime/version.go core/runtime_kernel.go core/runtime_kernel_contracts_test.go core/wasm_compile_runtime.go core/int_range_runtime.go core/bootstrap_gen_code.go core/a_generated_bootstrap_payloads.go core/gen/codegen/main.go core/gen/codegen/main_test.go core/types/public_names.go core/types/public_names_test.go docs/API_STABILITY.md docs/index.html docs/joker.core.html docs/joker.test.html docs/RELEASE_NOTES_$(TAG).md docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md tools/codegen/sync-public-types.ts benchmarks/core/public_types_bench_test.go benchmarks/tool-script-eval
+
+release-commit: release-stage
+	git commit -m "Release $(TAG): restore public type symbols and compatible aliases"
 
 release-tag:
 	@test -z "$$(git status --porcelain)"
 	@test -z "$$(git tag -l '$(TAG)')"
-	git tag -a "$(TAG)" -m "$(TAG): checked numeric WASM buffers and SDL FFI example"
+	git tag -a "$(TAG)" -m "$(TAG): restore public type symbols and compatible aliases"
+
+# Eval 6-style fixed-fixture tool script generation (not a hot-loop benchmark).
+QUICKJS_VERSION := 2026-06-04
+QUICKJS_SHA256 := b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a
+QUICKJS_BIN := $(PROJECT_TMP_ROOT)/build/quickjs/qjs
+export QUICKJS_BIN
+.PHONY: quickjs eval-prompts eval-selftest eval-judge eval-quality
+quickjs:
+	@set -e; if test -x "$(QUICKJS_BIN)"; then exit 0; fi; \
+	mkdir -p "$(PROJECT_TMP_ROOT)/cache/quickjs" "$(PROJECT_TMP_ROOT)/build/quickjs"; \
+	archive="$(PROJECT_TMP_ROOT)/cache/quickjs/quickjs-$(QUICKJS_VERSION).tar.xz"; \
+	curl --fail --location --silent --show-error https://bellard.org/quickjs/quickjs-$(QUICKJS_VERSION).tar.xz -o "$$archive"; \
+	echo "$(QUICKJS_SHA256)  $$archive" | sha256sum --check; \
+	tar -xJf "$$archive" -C "$(PROJECT_TMP_ROOT)/build/quickjs" --strip-components=1; \
+	$(MAKE) -C "$(PROJECT_TMP_ROOT)/build/quickjs" -j2 qjs
+
+eval-prompts:
+	bun benchmarks/tool-script-eval/eval.ts prompts
+
+eval-selftest: cli quickjs
+	bun benchmarks/tool-script-eval/eval.ts selftest
+
+eval-judge:
+	bun benchmarks/tool-script-eval/eval.ts judge "$(EVAL_TASK)" "$(EVAL_LANGUAGE)" "$(EVAL_SOURCE)"
+
+eval-quality: cli quickjs eval-environment
+	bun benchmarks/tool-script-eval/eval.ts quality
+
+.PHONY: eval-import
+eval-import:
+	bun benchmarks/tool-script-eval/eval.ts import
+
+.PHONY: eval-drop-performance eval-publish
+eval-drop-performance:
+	rm -f benchmarks/tool-script-eval/results/results.json
+
+eval-publish:
+	gh gist create benchmarks/tool-script-eval/REPORT.md benchmarks/tool-script-eval/results/quality-data.json --desc "Joker vs QuickJS: generated tool-script quality evaluation (2026-11-02)"
+
+.PHONY: eval-environment
+eval-environment:
+	@mkdir -p benchmarks/tool-script-eval/results
+	@JOKER_VERSION="$$($(CLI_BIN) --version 2>&1)" GO_VERSION="$$($(GO) version)" QUICKJS_VERSION="$$($(QUICKJS_BIN) --help 2>&1 | head -1)" SOURCE_REVISION="$$(git rev-parse HEAD)" bun -e 'console.log(JSON.stringify({joker:process.env.JOKER_VERSION,go:process.env.GO_VERSION,quickjs:process.env.QUICKJS_VERSION,source_revision:process.env.SOURCE_REVISION,runtime_source_changed:false,host:process.platform+"/"+process.arch},null,2))' > benchmarks/tool-script-eval/results/environment.json
+
+.PHONY: eval-report-data
+eval-report-data:
+	bun benchmarks/tool-script-eval/report.ts
+
+.PHONY: eval-report-check eval-gist-check eval-clean
+eval-report-check:
+	bun benchmarks/tool-script-eval/check-report.ts
+	git diff --check
+
+eval-gist-check:
+	@test -n "$(GIST_ID)"
+	gh api "gists/$(GIST_ID)" | bun benchmarks/tool-script-eval/check-report.ts --gist
+
+eval-clean:
+	@test "$(QUICKJS_BIN)" = "$(PROJECT_TMP_ROOT)/build/quickjs/qjs"
+	rm -rf -- "$(PROJECT_TMP_ROOT)/build/quickjs"
+	rm -f -- "$(PROJECT_TMP_ROOT)/cache/quickjs/quickjs-$(QUICKJS_VERSION).tar.xz" "$(PROJECT_TMP_ROOT)/logs/tool-eval-selftest.log"
+	@rmdir "$(PROJECT_TMP_ROOT)/runs/tool-script-eval" 2>/dev/null || true
+
+
+.PHONY: public-types-generate public-types-check public-types-test format-public-types
+public-types-generate:
+	bun tools/codegen/sync-public-types.ts
+
+public-types-check:
+	bun tools/codegen/sync-public-types.ts --check
+
+public-types-test:
+	$(GO_TEST) ./core ./core/types -- -run 'TestPublicType' -count=1 -timeout=120s
+
+format-public-types:
+	gofmt -w core/int_range_runtime.go benchmarks/core/public_types_bench_test.go core/wasm_compile_runtime.go core/gen/codegen/main_test.go core/runtime_kernel.go core/bootstrap_gen_code.go core/gen/codegen/main.go core/runtime_kernel_contracts_test.go core/types/public_names.go core/types/public_names_test.go
+
+.PHONY: public-types-generator-test
+public-types-generator-test:
+	$(GO_TEST) ./core/gen/codegen -- -tags gen_code -run 'TestCoreTypeString|TestPublicTypeGeneratorMetadata' -count=1
+
+.PHONY: profile-public-types public-type-cli-smoke
+profile-public-types: export PROFILE_TESTS=1
+profile-public-types:
+	$(GO_TEST) ./benchmarks/core -- -run '^$$' -bench '^BenchmarkPublicType' -benchmem -benchtime=500ms -count=6
+
+public-type-cli-smoke: cli
+	$(CLI_BIN) -e '(println (and (identical? Error coretypes.Error) (identical? Int coretypes.Int) (= (type 42) Int))) (println (try (throw (ex-info "smoke" {})) (catch Error e :caught)))'
+	EVAL_SANDBOX=reviewed-local $(MAKE) eval-judge EVAL_TASK=rollback EVAL_LANGUAGE=joker EVAL_SOURCE=benchmarks/tool-script-eval/samples/rollback.joker.a1.joke

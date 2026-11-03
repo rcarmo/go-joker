@@ -1,0 +1,36 @@
+(defn json-equal? [a b]
+  (cond
+    (and (number? a) (number? b)) (== a b)
+    (and (map? a) (map? b))
+    (and (= (count a) (count b))
+         (every? (fn [k]
+                   (and (contains? b k)
+                        (json-equal? (get a k) (get b k))))
+                 (keys a)))
+    (and (vector? a) (vector? b))
+    (and (= (count a) (count b))
+         (every? true? (map json-equal? a b)))
+    :else (= a b)))
+
+(defn main []
+  (let [input (call-tool "patch_input" {})
+        current (get input "current")
+        allowed #{"enabled" "quota" "tags"}
+        record (reduce (fn [record patch]
+                         (let [field (get patch "field")]
+                           (if (contains? allowed field)
+                             (assoc record field (get patch "value"))
+                             record)))
+                       current
+                       (get input "patches"))
+        changed-keys (vec
+                      (sort
+                        (filter (fn [k]
+                                  (or (not (contains? current k))
+                                      (not (json-equal? (get current k)
+                                                        (get record k)))))
+                                (keys record))))
+        result {"record" record "changedKeys" changed-keys}]
+    (when (seq changed-keys)
+      (call-tool "save" result))
+    result))

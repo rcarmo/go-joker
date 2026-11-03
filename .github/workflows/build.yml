@@ -24,7 +24,7 @@ jobs:
           done
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.3'
       - name: Verify release tag matches the source version
         run: |
           version=$(sed -n 's/^const VERSION = "\(.*\)"/\1/p' core/runtime/version.go)
@@ -82,7 +82,7 @@ jobs:
           done
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.3'
 
       - name: Build
         id: build
@@ -159,7 +159,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.3'
 
       - name: Generate and verify release checksums
         run: make release-checksums RELEASE_ASSET_DIR=release-files

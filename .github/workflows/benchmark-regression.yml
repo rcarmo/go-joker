@@ -29,7 +29,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.1'
+          go-version: '1.27.3'
       - name: Prepare temp directories
         run: |
           source scripts/project-env.sh
@@ -64,7 +64,7 @@ jobs:
           git checkout --detach "$REF"
           make -f "$PROJECT_TMP_ROOT/build/benchmark-tools/bench.mk" benchmark-capture \
             GO_TEST="$PROJECT_TMP_ROOT/build/benchmark-tools/test-profile.sh" \
-            GOTOOLCHAIN=go1.27.1 \
+            GOTOOLCHAIN=go1.27.3 \
             BENCH_OUT="$GITHUB_WORKSPACE/.cache/benchmarks/baseline.txt"
       - name: Capture candidate
         env:
@@ -73,7 +73,7 @@ jobs:
           git checkout --detach "$REF"
           make -f "$PROJECT_TMP_ROOT/build/benchmark-tools/bench.mk" benchmark-capture \
             GO_TEST="$PROJECT_TMP_ROOT/build/benchmark-tools/test-profile.sh" \
-            GOTOOLCHAIN=go1.27.1 \
+            GOTOOLCHAIN=go1.27.3 \
             BENCH_OUT="$GITHUB_WORKSPACE/.cache/benchmarks/candidate.txt"
       - name: Compare stable samples
         run: |

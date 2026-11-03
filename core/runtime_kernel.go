@@ -55,6 +55,20 @@ type (
 
 var RT *Runtime = &Runtime{}
 
+// installPublicTypeNames is shared by the generated bootstrap and gen_code path.
+// This runs before evaluation; aliases reference the same type objects.
+func installPublicTypeNames() {
+	entries := coretypes.PublicTypeNames(&TYPE)
+	if err := TYPES.InstallPublicNames(entries, STRINGS.Intern); err != nil {
+		panic("public type bootstrap: " + err.Error())
+	}
+	for _, entry := range entries {
+		if meta := entry.Type.GetMeta(); meta != nil {
+			entry.Type.SetMeta(meta.Assoc(KEYWORDS.name, coretypes.MakeString(entry.Name)).(coretypes.Map))
+		}
+	}
+}
+
 // An unsupported executor may return nil, but a language failure is observable
 // and must not be converted into a retry of an already-started computation.
 // Preserve the original language error/type while marking callable-origin

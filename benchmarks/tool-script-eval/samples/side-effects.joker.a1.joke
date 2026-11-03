@@ -1,0 +1,18 @@
+(defn main []
+  (loop [jobs (seq (call-tool "jobs" {}))
+         seen #{}
+         tickets []]
+    (if (seq jobs)
+      (let [job (first jobs)
+            id (get job "id")
+            owner (get job "owner")]
+        (if (and (get job "enabled")
+                 (not (nil? owner))
+                 (not= owner "")
+                 (not (contains? seen id)))
+          (let [result (call-tool "enqueue" {"id" id})]
+            (recur (next jobs)
+                   (conj seen id)
+                   (conj tickets (get result "ticket"))))
+          (recur (next jobs) seen tickets)))
+      tickets)))

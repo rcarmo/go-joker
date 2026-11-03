@@ -1,0 +1,8 @@
+{
+  "joker": "v42.12.4",
+  "go": "go version go1.27.3 linux/amd64",
+  "quickjs": "QuickJS version 2026-06-04",
+  "source_revision": "239f297d2f493e8ac7121fbda0298b2c77d17e61",
+  "runtime_source_changed": false,
+  "host": "linux/x64"
+}

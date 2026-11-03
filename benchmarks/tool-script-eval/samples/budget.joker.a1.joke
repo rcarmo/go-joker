@@ -1,0 +1,18 @@
+(defn main []
+  (let [plan (call-tool "plan" {})
+        candidates (sort-by (fn [c] [(get c "risk") (get c "id")])
+                            (filter (fn [c] (get c "enabled"))
+                                    (get plan "candidates")))]
+    (loop [pending (seq candidates)
+           remaining (get plan "budgetCents")
+           approved []]
+      (if (seq pending)
+        (let [candidate (first pending)
+              cost (get candidate "costCents")]
+          (if (<= cost remaining)
+            (let [result (call-tool "approve" {"id" (get candidate "id")})]
+              (recur (next pending)
+                     (- remaining cost)
+                     (conj approved (get result "receipt"))))
+            (recur (next pending) remaining approved)))
+        {"approved" approved "remainingCents" remaining}))))

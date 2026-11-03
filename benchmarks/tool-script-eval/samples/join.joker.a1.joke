@@ -1,0 +1,23 @@
+(defn main []
+  (let [[ids totals]
+        (reduce
+          (fn [[ids totals] order]
+            (if (true? (get order "paid"))
+              (let [id (get order "customerId")]
+                [(if (contains? totals id) ids (conj ids id))
+                 (assoc totals id (+ (get totals id 0) (get order "totalCents")))])
+              [ids totals]))
+          [[] {}]
+          (call-tool "orders" {}))
+        results
+        (reduce
+          (fn [rows id]
+            (let [customer (call-tool "customer" {"id" id})]
+              (if (= "EU" (get customer "region"))
+                (conj rows {"customerId" id
+                            "name" (get customer "name")
+                            "totalCents" (get totals id)})
+                rows)))
+          []
+          ids)]
+    (vec (sort-by (fn [row] (get row "customerId")) results))))

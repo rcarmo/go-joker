@@ -1,0 +1,6 @@
+{
+  "file": "rollback.quickjs.a1.js",
+  "attempts": 1,
+  "model": "github-copilot/gpt-6.1-sol",
+  "source": "fresh delegate; no tools used; reviewed before execution"
+}

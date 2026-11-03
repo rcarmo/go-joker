@@ -1,0 +1,26 @@
+(defn tool-succeeded? [name id]
+  (try
+    (call-tool name {"id" id})
+    true
+    (catch Error e false)))
+
+(defn rollback [created]
+  (let [deleted (vec (reverse created))]
+    (doseq [id deleted]
+      (call-tool "delete" {"id" id}))
+    {"ok" false "rolledBack" deleted}))
+
+(defn main []
+  (loop [remaining (call-tool "resources" {})
+         created []]
+    (if (empty? remaining)
+      {"ok" true "created" created}
+      (let [resource (first remaining)
+            id (get resource "id")]
+        (if (true? (get resource "exists"))
+          (recur (rest remaining) created)
+          (let [made? (tool-succeeded? "create" id)
+                next-created (if made? (conj created id) created)]
+            (if (and made? (tool-succeeded? "configure" id))
+              (recur (rest remaining) next-created)
+              (rollback next-created))))))))

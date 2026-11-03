@@ -641,7 +641,7 @@ func typeBuilder() coretypes.Builder {
 		MetaFactory: func(kind coretypes.Kind, name string, doc string) any {
 			meta := MakeMeta(nil, coretypes.TypeMetadataDoc(kind, doc), "1.0")
 			meta.Add(KEYWORDS.name, coretypes.MakeString(name))
-			return coretypes.MetaHolder{meta}
+			return meta
 		},
 	}
 }
@@ -722,6 +722,7 @@ func init() {
 		VectorSeq:     typeBuilder().RegisterReference("corecollections.VectorSeq", (*corecollections.VectorSeq)(nil), ""),
 		StringSeq:     typeBuilder().RegisterReference("StringSeq", (*corestr.StringSeq)(nil), ""),
 	}
+	installPublicTypeNames()
 	coretypes.RuntimeTypes = &TYPE
 	coretypes.RuntimeNil = NIL
 	coretypes.RuntimeError = func(msg string) any { return RT.NewError(msg) }

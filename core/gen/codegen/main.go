@@ -619,6 +619,7 @@ func init() {
 	}
 
 	groupedRuntime := strings.TrimSpace(strings.Join(namespaceBootstrap, "\n") + "\n" + r)
+	groupedRuntime += "\nfunc init() {\n\tinstallPublicTypeNames()\n\tcoretypes.RuntimeTypes = &TYPE\n}\n"
 	var tr = [][2]string{
 		{"{imports}", imp},
 		{"{statics}", strings.Join(statics, "\n")},
@@ -730,14 +731,14 @@ func (genEnv *GenEnv) emitPtrToRegexp(target string, v reflect.Value) string {
 
 func coreTypeString(s string) string {
 	s = strings.Replace(s, "core.", "", 1)
-	for _, moved := range []string{"Int", "Double", "Boolean", "Char", "Time", "Regex", "BigInt", "BigFloat", "Ratio", "Comment", "String"} {
+	for _, moved := range []string{"Int", "Double", "Boolean", "Char", "Time", "Regex", "BigInt", "BigFloat", "Ratio", "Comment", "String", "Keyword", "Symbol"} {
 		if s == moved {
 			return "coretypes." + moved
 		}
-		if strings.HasPrefix(s, "*"+moved) {
+		if s == "*"+moved {
 			return "*coretypes." + moved
 		}
-		if strings.HasPrefix(s, "[]"+moved) {
+		if s == "[]"+moved {
 			return "[]coretypes." + moved
 		}
 	}
@@ -745,10 +746,10 @@ func coreTypeString(s string) string {
 		if (s == "Channel" && moved == "ObjectChannel") || s == moved {
 			return "corert." + moved
 		}
-		if (strings.HasPrefix(s, "*Channel") && moved == "ObjectChannel") || strings.HasPrefix(s, "*"+moved) {
+		if (s == "*Channel" && moved == "ObjectChannel") || s == "*"+moved {
 			return "*corert." + moved
 		}
-		if (strings.HasPrefix(s, "[]Channel") && moved == "ObjectChannel") || strings.HasPrefix(s, "[]"+moved) {
+		if (s == "[]Channel" && moved == "ObjectChannel") || s == "[]"+moved {
 			return "[]corert." + moved
 		}
 	}
@@ -756,10 +757,10 @@ func coreTypeString(s string) string {
 		if s == moved {
 			return "corecollections." + moved
 		}
-		if strings.HasPrefix(s, "*"+moved) {
+		if s == "*"+moved {
 			return "*corecollections." + moved
 		}
-		if strings.HasPrefix(s, "[]"+moved) {
+		if s == "[]"+moved {
 			return "[]corecollections." + moved
 		}
 	}

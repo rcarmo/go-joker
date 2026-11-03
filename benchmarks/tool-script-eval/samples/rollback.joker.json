@@ -1,0 +1,20 @@
+{
+  "file": "rollback.joker.a3.joke",
+  "attempts": 3,
+  "model": "github-copilot/gpt-6.1-sol",
+  "source": "fresh delegate; no tools used; reviewed before execution",
+  "repairs": [
+    {
+      "attempt": 1,
+      "error": "Parse error: Unable to resolve symbol: Error"
+    },
+    {
+      "attempt": 2,
+      "error": "Parse error: Unable to resolve symbol: Exception"
+    },
+    {
+      "attempt": 3,
+      "error": "Parse error: Unable to resolve symbol: e"
+    }
+  ]
+}
