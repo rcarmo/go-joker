@@ -307,6 +307,19 @@ func findFnVarNameCallable(c coretypes.Callable) string {
 	return ""
 }
 
+// Only the original built-in has the collection reduction contract. A name
+// match can bypass an unrelated user function and scanning namespaces for every
+// anonymous call is expensive. Capturing once also preserves saved aliases when
+// users rebind/shadow reduce. The gen_code bootstrap may not contain it yet;
+// leaving this nil simply uses the ordinary evaluator there.
+var builtinReduceFn *Fn
+
+func init() {
+	if v := GLOBAL_ENV.CoreNamespace.Resolve("reduce"); v != nil {
+		builtinReduceFn, _ = v.Value.(*Fn)
+	}
+}
+
 func findFnVarName(fn *Fn) string {
 	if fn != nil && fn.defVar != nil {
 		return fn.defVar.name.ToString(false)

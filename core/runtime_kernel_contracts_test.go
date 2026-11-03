@@ -5020,3 +5020,20 @@ func TestPublicTypeNamesCatchHintsAndShadowing(t *testing.T) {
 		t.Fatalf("type contracts: %v", got)
 	}
 }
+
+func TestPublicTypeNamedReduceExecutesUserFunction(t *testing.T) {
+	if builtinReduceFn == nil {
+		t.Fatal("built-in reduce identity not captured")
+	}
+	original := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(original)
+	ns := GLOBAL_ENV.EnsureSymbolIsLib(coretypes.MakeSymbol(STRINGS.Intern, "public-type-reduce-contract"))
+	ns.ReferAll(GLOBAL_ENV.CoreNamespace)
+	delete(ns.mappings, STRINGS.Intern("reduce"))
+	GLOBAL_ENV.SetCurrentNamespace(ns)
+	requireInt(t, evalTestScript(t, `(do (def reduce (fn [f xs] 99)) (reduce + [1 2 3]))`), 99)
+	requireInt(t, evalTestScript(t, `(do (def reduce (fn [f initial xs] 101)) (reduce + 0 [1 2 3]))`), 101)
+	// The original built-in remains callable even when its Var is shadowed.
+	requireInt(t, evalTestScript(t, `(joker.core/reduce + [1 2 3])`), 6)
+	requireInt(t, evalTestScript(t, `(let [saved joker.core/reduce] (saved + 0 [1 2 3]))`), 6)
+}

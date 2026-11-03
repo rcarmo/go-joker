@@ -644,7 +644,7 @@ func (expr *CallExpr) Eval(env *LocalEnv) coretypes.Object {
 			return callable.Fn(args)
 		}
 	case *Fn:
-		if findFnVarName(callable) == "reduce" && (len(expr.args) == 2 || len(expr.args) == 3) {
+		if (len(expr.args) == 2 || len(expr.args) == 3) && callable == builtinReduceFn {
 			f := Eval(expr.args[0], env)
 			if fn, ok := f.(coretypes.Callable); ok {
 				if len(expr.args) == 3 {
