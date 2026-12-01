@@ -57,7 +57,8 @@ func evalLoopTCO(body []Expr, env *LocalEnv, self *Fn) coretypes.Object {
 		if !ok {
 			return res
 		}
-		env.bindings = bindings
+		// A closure may have captured the previous iteration's bindings.
+		env = env.replaceFrame(bindings)
 	}
 }
 

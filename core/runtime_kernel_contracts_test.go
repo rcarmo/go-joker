@@ -1534,6 +1534,10 @@ func TestNamedFnHandlesExplicitRecur(t *testing.T) {
 	  ([xs] (if (next xs) (recur (next xs)) (walk (first xs) 1)))
 	  ([x a & more] (+ x a)))
 	  [1 2 3])`), 4)
+	requireInt(t, evalTestScript(t, `((fn walk
+	  ([x keep] (if (= x 0) (recur 1 (fn [] x)) (keep)))
+	  ([x y & more] nil))
+	  0 nil)`), 0)
 }
 
 func TestIntRangeFastReduceContracts(t *testing.T) {
