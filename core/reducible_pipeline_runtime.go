@@ -248,6 +248,11 @@ func compileReducibleRangePipeline(expr Expr, env *LocalEnv) (reducibleRangePipe
 }
 
 func reducePipelineNoInit(reducer coretypes.Callable, p reducibleRangePipeline) (coretypes.Object, bool) {
+	if kind := hotReducerFor(reducer); kind != hotReducerNone {
+		if result, ok := reducePipelineInt(reducer, kind, nil, p); ok {
+			return result, true
+		}
+	}
 	seen := false
 	var acc coretypes.Object
 	_, stopped := walkReducibleRangePipeline(p, func(v coretypes.Object) bool {
@@ -269,6 +274,13 @@ func reducePipelineNoInit(reducer coretypes.Callable, p reducibleRangePipeline) 
 }
 
 func reducePipelineInit(reducer coretypes.Callable, init coretypes.Object, p reducibleRangePipeline) coretypes.Object {
+	if initial, ok := init.(coretypes.Int); ok {
+		if kind := hotReducerFor(reducer); kind != hotReducerNone {
+			if result, ok := reducePipelineInt(reducer, kind, &initial.I, p); ok {
+				return result
+			}
+		}
+	}
 	acc := init
 	reducerName := hotReducerName(reducer)
 	_, stopped := walkReducibleRangePipeline(p, func(v coretypes.Object) bool {
@@ -279,6 +291,185 @@ func reducePipelineInit(reducer coretypes.Callable, init coretypes.Object, p red
 		return corert.DerefReduced(acc)
 	}
 	return acc
+}
+
+func pipelineIntEligible(p reducibleRangePipeline) bool {
+	for _, step := range p.steps {
+		switch step.kind {
+		case reducibleMap:
+			if step.intrinsic != reducibleSquareInt {
+				return false
+			}
+		case reducibleFilter:
+			if step.intrinsic != reducibleEvenInt {
+				return false
+			}
+		case reducibleTake:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func applyPipelineObjectSteps(p reducibleRangePipeline, startStep int, v coretypes.Object, takeRemaining []int) (out coretypes.Object, alive, stopped bool) {
+	alive = true
+	for si := startStep; si < len(p.steps) && alive; si++ {
+		step := p.steps[si]
+		switch step.kind {
+		case reducibleMap:
+			if iv, ok := v.(coretypes.Int); ok && step.intrinsic == reducibleSquareInt {
+				v = checkedSquare(iv)
+			} else {
+				v = call1(step.fn, v)
+			}
+		case reducibleFilter:
+			if iv, ok := v.(coretypes.Int); ok && step.intrinsic == reducibleEvenInt {
+				alive = iv.I%2 == 0
+			} else if !corert.ToBool(call1(step.fn, v)) {
+				alive = false
+			}
+		case reducibleTake:
+			if takeRemaining[si] <= 0 {
+				return v, false, true
+			}
+			takeRemaining[si]--
+			if takeRemaining[si] == 0 {
+				stopped = true
+			}
+		}
+	}
+	return v, alive, stopped
+}
+
+func walkReducibleRangePipelineState(p reducibleRangePipeline, start int, takeRemaining []int, emit func(coretypes.Object) bool) (emitted int, stopped bool) {
+	for i, remaining := range takeRemaining {
+		if p.steps[i].kind == reducibleTake && remaining == 0 {
+			return 0, true
+		}
+	}
+	for i := start; (p.step > 0 && i < p.end) || (p.step < 0 && i > p.end); i = (&IntRange{end: p.end, step: p.step}).nextOrEnd(i) {
+		v, alive, stopAfterCurrent := applyPipelineObjectSteps(p, 0, coretypes.Int{I: i}, takeRemaining)
+		if alive {
+			emitted++
+			if emit(v) {
+				return emitted, true
+			}
+		}
+		if stopAfterCurrent {
+			return emitted, true
+		}
+	}
+	return emitted, false
+}
+
+func reducePipelineInt(reducer coretypes.Callable, kind hotReducerKind, initial *int, p reducibleRangePipeline) (coretypes.Object, bool) {
+	if !pipelineIntEligible(p) {
+		return nil, false
+	}
+	takeRemaining := make([]int, len(p.steps))
+	for i, step := range p.steps {
+		if step.kind == reducibleTake {
+			if step.takeLimit <= 0 {
+				return func() coretypes.Object {
+					if initial != nil {
+						return coretypes.Int{I: *initial}
+					}
+					return call0(reducer)
+				}(), true
+			}
+			takeRemaining[i] = step.takeLimit
+		}
+	}
+	seen := initial != nil
+	var acc int
+	if initial != nil {
+		acc = *initial
+	}
+	name := hotReducerKindName(kind)
+	finishBoxed := func(start int, accObj coretypes.Object) coretypes.Object {
+		walkReducibleRangePipelineState(p, start, takeRemaining, func(v coretypes.Object) bool {
+			if !seen {
+				accObj = v
+				seen = true
+				return false
+			}
+			accObj = reduceStepFastByName(reducer, name, accObj, v)
+			return corert.IsReduced(accObj)
+		})
+		if seen {
+			return accObj
+		}
+		return call0(reducer)
+	}
+
+	for i := p.start; (p.step > 0 && i < p.end) || (p.step < 0 && i > p.end); i = (&IntRange{end: p.end, step: p.step}).nextOrEnd(i) {
+		val := i
+		alive := true
+		stopAfterCurrent := false
+		for si, step := range p.steps {
+			if !alive {
+				break
+			}
+			switch step.kind {
+			case reducibleFilter:
+				alive = val%2 == 0
+			case reducibleMap:
+				next, ok := checkedReducerInt(hotReducerMultiply, val, val)
+				if !ok {
+					promoted := coretypes.Object(coretypes.IntOps{}.Multiply(coretypes.Int{I: val}, coretypes.Int{I: val}))
+					promoted, currentAlive, currentStopped := applyPipelineObjectSteps(p, si+1, promoted, takeRemaining)
+					stopAfterCurrent = stopAfterCurrent || currentStopped
+					if currentAlive {
+						if !seen {
+							seen = true
+							if stopAfterCurrent {
+								return promoted, true
+							}
+							return finishBoxed((&IntRange{end: p.end, step: p.step}).nextOrEnd(i), promoted), true
+						}
+						accObj := reduceStepFastByName(reducer, name, coretypes.Int{I: acc}, promoted)
+						if stopAfterCurrent {
+							return accObj, true
+						}
+						return finishBoxed((&IntRange{end: p.end, step: p.step}).nextOrEnd(i), accObj), true
+					}
+					alive = false
+				} else {
+					val = next
+				}
+			case reducibleTake:
+				if takeRemaining[si] <= 0 {
+					return coretypes.Int{I: acc}, true
+				}
+				takeRemaining[si]--
+				if takeRemaining[si] == 0 {
+					stopAfterCurrent = true
+				}
+			}
+		}
+		if alive {
+			if !seen {
+				acc = val
+				seen = true
+			} else if next, ok := checkedReducerInt(kind, acc, val); ok {
+				acc = next
+			} else {
+				accObj := reduceStepFastByName(reducer, name, coretypes.Int{I: acc}, coretypes.Int{I: val})
+				if stopAfterCurrent {
+					return accObj, true
+				}
+				return finishBoxed((&IntRange{end: p.end, step: p.step}).nextOrEnd(i), accObj), true
+			}
+		}
+		if stopAfterCurrent {
+			break
+		}
+	}
+	if !seen {
+		return call0(reducer), true
+	}
+	return coretypes.Int{I: acc}, true
 }
 
 func walkReducibleRangePipeline(p reducibleRangePipeline, emit func(coretypes.Object) bool) (emitted int, stopped bool) {
@@ -381,10 +572,6 @@ func isSquareFnExpr(fn *FnExpr) bool {
 	if len(arity.args) != 1 || len(arity.body) != 1 {
 		return false
 	}
-	pf := guessFnParamFrame(arity.body, 1)
-	if pf < 0 {
-		pf = 1
-	}
 	call, ok := arity.body[0].(*CallExpr)
 	if !ok || len(call.args) != 2 {
 		return false
@@ -392,6 +579,10 @@ func isSquareFnExpr(fn *FnExpr) bool {
 	vref, ok := call.callable.(*VarRefExpr)
 	if !ok || coreVarToProcName(vref.vr) != "procMultiply" {
 		return false
+	}
+	pf := guessFnParamFrame(arity.body, 1)
+	if pf < 0 {
+		pf = 1
 	}
 	lhs, lok := call.args[0].(*BindingExpr)
 	rhs, rok := call.args[1].(*BindingExpr)

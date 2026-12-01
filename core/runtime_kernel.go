@@ -669,14 +669,9 @@ func (expr *CallExpr) Eval(env *LocalEnv) coretypes.Object {
 		case 0:
 			return irDispatchFnCall(callable, nil)
 		case 1:
-			var args [1]coretypes.Object
-			args[0] = Eval(expr.args[0], env)
-			return irDispatchFnCall(callable, args[:])
+			return callable.call1(Eval(expr.args[0], env))
 		case 2:
-			var args [2]coretypes.Object
-			args[0] = Eval(expr.args[0], env)
-			args[1] = Eval(expr.args[1], env)
-			return irDispatchFnCall(callable, args[:])
+			return callable.call2(Eval(expr.args[0], env), Eval(expr.args[1], env))
 		case 3:
 			var args [3]coretypes.Object
 			args[0] = Eval(expr.args[0], env)
@@ -2352,12 +2347,13 @@ type (
 	}
 	FnExpr struct {
 		coretypes.Position
-		arities       []FnArityExpr
-		variadic      *FnArityExpr
-		self          coretypes.Symbol
-		selfBinding   *Binding
-		traceName     string
-		tailRewritten bool
+		arities          []FnArityExpr
+		variadic         *FnArityExpr
+		self             coretypes.Symbol
+		selfBinding      *Binding
+		traceName        string
+		tailRewritten    bool
+		framePoolSafeTag atomic.Uint32 // 0 unknown, 1 safe, 2 escaping
 	}
 	LetExpr struct {
 		coretypes.Position
@@ -2549,12 +2545,18 @@ func call0(c coretypes.Callable) coretypes.Object {
 }
 
 func call1(c coretypes.Callable, a coretypes.Object) coretypes.Object {
+	if fn, ok := c.(*Fn); ok {
+		return fn.call1(a)
+	}
 	var args [1]coretypes.Object
 	args[0] = a
 	return c.Call(args[:])
 }
 
 func call2(c coretypes.Callable, a, b coretypes.Object) coretypes.Object {
+	if fn, ok := c.(*Fn); ok {
+		return fn.call2(a, b)
+	}
 	var args [2]coretypes.Object
 	args[0] = a
 	args[1] = b
@@ -14325,6 +14327,253 @@ func (fn *Fn) Hash() uint32 {
 	return hashutil.Ptr(uintptr(unsafe.Pointer(fn)))
 }
 
+const (
+	fnFramePoolUnknown uint32 = iota
+	fnFramePoolSafe
+	fnFramePoolEscapes
+)
+
+func exprRetainsLocalEnv(expr Expr) bool {
+	switch e := expr.(type) {
+	case *LiteralExpr, *BindingExpr, *VarRefExpr, *SetMacroExpr:
+		return false
+	case *FnExpr, *MacroCallExpr, *FnArityExpr, *CatchExpr:
+		return true
+	case *VectorExpr:
+		for _, item := range e.v {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	case *MapExpr:
+		for i := range e.keys {
+			if exprRetainsLocalEnv(e.keys[i]) || exprRetainsLocalEnv(e.values[i]) {
+				return true
+			}
+		}
+	case *SetExpr:
+		for _, item := range e.elements {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	case *IfExpr:
+		return exprRetainsLocalEnv(e.cond) || exprRetainsLocalEnv(e.positive) || exprRetainsLocalEnv(e.negative)
+	case *DefExpr:
+		return exprRetainsLocalEnv(e.value) || exprRetainsLocalEnv(e.meta)
+	case *CallExpr:
+		if exprRetainsLocalEnv(e.callable) {
+			return true
+		}
+		for _, arg := range e.args {
+			if exprRetainsLocalEnv(arg) {
+				return true
+			}
+		}
+	case *RecurExpr:
+		for _, arg := range e.args {
+			if exprRetainsLocalEnv(arg) {
+				return true
+			}
+		}
+	case *MetaExpr:
+		return exprRetainsLocalEnv(e.expr) || exprRetainsLocalEnv(e.meta)
+	case *DoExpr:
+		for _, item := range e.body {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	case *LetExpr:
+		for _, item := range e.values {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+		for _, item := range e.body {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	case *LoopExpr:
+		le := (*LetExpr)(e)
+		for _, item := range le.values {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+		for _, item := range le.body {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	case *ThrowExpr:
+		return exprRetainsLocalEnv(e.e)
+	case *TryExpr:
+		for _, item := range e.body {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+		for _, catch := range e.catches {
+			for _, item := range catch.body {
+				if exprRetainsLocalEnv(item) {
+					return true
+				}
+			}
+		}
+		for _, item := range e.finallyExpr {
+			if exprRetainsLocalEnv(item) {
+				return true
+			}
+		}
+	default:
+		return true
+	}
+	return false
+}
+
+func (fnExpr *FnExpr) framePoolSafe() bool {
+	if tag := fnExpr.framePoolSafeTag.Load(); tag != fnFramePoolUnknown {
+		return tag == fnFramePoolSafe
+	}
+	if len(fnExpr.arities) != 1 || fnExpr.variadic != nil || len(fnExpr.arities[0].args) < 1 || len(fnExpr.arities[0].args) > 2 || (fnExpr.self.NameKey() != nil && !fnExpr.tailRewritten) {
+		fnExpr.framePoolSafeTag.Store(fnFramePoolEscapes)
+		return false
+	}
+	for _, expr := range fnExpr.arities[0].body {
+		if exprRetainsLocalEnv(expr) {
+			fnExpr.framePoolSafeTag.Store(fnFramePoolEscapes)
+			return false
+		}
+	}
+	fnExpr.framePoolSafeTag.Store(fnFramePoolSafe)
+	return true
+}
+
+type fnPooledFrame struct {
+	env  LocalEnv
+	args [2]coretypes.Object
+}
+
+var fnPooledFrames = sync.Pool{New: func() interface{} { return new(fnPooledFrame) }}
+
+func initializeFnFrame(fn *Fn, frame *fnPooledFrame, nargs int) {
+	frame.env.bindings = frame.args[:nargs]
+	frame.env.parent = fn.env
+	frame.env.frame = 0
+	if fn.env != nil {
+		frame.env.frame = fn.env.frame + 1
+	}
+}
+
+func acquireFnFrame(fn *Fn, args []coretypes.Object) *fnPooledFrame {
+	frame := fnPooledFrames.Get().(*fnPooledFrame)
+	copy(frame.args[:], args)
+	initializeFnFrame(fn, frame, len(args))
+	return frame
+}
+
+func acquireFnFrame1(fn *Fn, a coretypes.Object) *fnPooledFrame {
+	frame := fnPooledFrames.Get().(*fnPooledFrame)
+	frame.args[0] = a
+	frame.args[1] = nil
+	initializeFnFrame(fn, frame, 1)
+	return frame
+}
+
+func acquireFnFrame2(fn *Fn, a, b coretypes.Object) *fnPooledFrame {
+	frame := fnPooledFrames.Get().(*fnPooledFrame)
+	frame.args[0] = a
+	frame.args[1] = b
+	initializeFnFrame(fn, frame, 2)
+	return frame
+}
+
+func releaseFnFrame(frame *fnPooledFrame) {
+	for i := range frame.env.bindings {
+		frame.env.bindings[i] = nil
+	}
+	frame.args[0] = nil
+	frame.args[1] = nil
+	frame.env.bindings = nil
+	frame.env.parent = nil
+	frame.env.frame = 0
+	fnPooledFrames.Put(frame)
+}
+
+func (fn *Fn) callPooled(arity FnArityExpr, frame *fnPooledFrame) coretypes.Object {
+	defer releaseFnFrame(frame)
+	RT.pushFrame()
+	defer RT.popFrame()
+	if arity.args == nil || len(arity.args) != len(frame.env.bindings) {
+		panic(RT.NewError("pooled function arity mismatch"))
+	}
+	args := frame.env.bindings
+	if fn.fnExpr.tailRewritten {
+		if wp := wasmGetFn(fn); wp != nil {
+			if result := wasmExec(wp, args); result != nil {
+				return result
+			}
+		}
+		if prog := irCompileFn(fn); prog != nil && nativeCoreBindingsUnchanged() {
+			if result := irExec(prog, args); result != nil {
+				return result
+			}
+		}
+	}
+	return evalLoop(arity.body, &frame.env)
+}
+
+func (fn *Fn) callPooled1(a coretypes.Object) coretypes.Object {
+	frame := acquireFnFrame1(fn, a)
+	return fn.callPooled(fn.fnExpr.arities[0], frame)
+}
+
+func (fn *Fn) callPooled2(a, b coretypes.Object) coretypes.Object {
+	frame := acquireFnFrame2(fn, a, b)
+	return fn.callPooled(fn.fnExpr.arities[0], frame)
+}
+
+func (fn *Fn) call1(a coretypes.Object) coretypes.Object {
+	if fn.fnExpr.framePoolSafe() && len(fn.fnExpr.arities[0].args) == 1 {
+		defer traceFnCall(fn, 1)()
+		if fn.defVar != nil {
+			if entry := tryNativeRecursive(fn); entry != nil {
+				var nativeArgs [1]coretypes.Object
+				nativeArgs[0] = a
+				if result := callNativeRecursive(entry, nativeArgs[:]); result != nil {
+					return result
+				}
+			}
+		}
+		return fn.callPooled1(a)
+	}
+	var args [1]coretypes.Object
+	args[0] = a
+	return fn.Call(args[:])
+}
+
+func (fn *Fn) call2(a, b coretypes.Object) coretypes.Object {
+	if fn.fnExpr.framePoolSafe() && len(fn.fnExpr.arities[0].args) == 2 {
+		defer traceFnCall(fn, 2)()
+		if fn.defVar != nil {
+			if entry := tryNativeRecursive(fn); entry != nil {
+				var nativeArgs [2]coretypes.Object
+				nativeArgs[0], nativeArgs[1] = a, b
+				if result := callNativeRecursive(entry, nativeArgs[:]); result != nil {
+					return result
+				}
+			}
+		}
+		return fn.callPooled2(a, b)
+	}
+	var args [2]coretypes.Object
+	args[0] = a
+	args[1] = b
+	return fn.Call(args[:])
+}
+
 func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 	defer traceFnCall(fn, len(args))()
 	// Fast path: native Go codegen for defn-originated pure-integer recursive fns
@@ -14338,6 +14587,10 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 	if len(fn.fnExpr.arities) == 1 {
 		arity := fn.fnExpr.arities[0]
 		if len(arity.args) == len(args) {
+			if fn.fnExpr.framePoolSafe() {
+				frame := acquireFnFrame(fn, args)
+				return fn.callPooled(arity, frame)
+			}
 			// If tail-self-calls were rewritten to recur at parse time,
 			// use evalLoop directly (no trampoline needed)
 			if fn.fnExpr.tailRewritten {

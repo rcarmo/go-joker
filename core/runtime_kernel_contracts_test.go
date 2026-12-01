@@ -4626,6 +4626,268 @@ func TestLetfnMutualAndTailRecursion(t *testing.T) {
 	requireInt(t, Eval(expr, nil), 2001000)
 }
 
+func TestRuntimeAuditPurePipelineOverflowPromotion(t *testing.T) {
+	rootBig := new(big.Int).Sqrt(big.NewInt(int64(coretypes.MaxInt)))
+	root := int(rootBig.Int64())
+	if new(big.Int).Mul(big.NewInt(int64(root)), big.NewInt(int64(root))).Cmp(big.NewInt(int64(coretypes.MaxInt))) > 0 {
+		root--
+	}
+	start := root - 4
+	end := root + 5
+	overflowAt := 0
+	for i := start; i < end; i++ {
+		if i%2 != 0 {
+			continue
+		}
+		if new(big.Int).Mul(big.NewInt(int64(i)), big.NewInt(int64(i))).Cmp(big.NewInt(int64(coretypes.MaxInt))) > 0 {
+			break
+		}
+		overflowAt++
+	}
+	for _, tc := range []struct {
+		name string
+		step int
+		take int
+	}{
+		{"before-overflow", 1, overflowAt},
+		{"at-overflow", 1, overflowAt + 1},
+		{"after-overflow", 1, overflowAt + 2},
+		{"negative-step", -1, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lo, hi := start, end
+			if tc.step < 0 {
+				lo, hi = end, start
+			}
+			coll := fmt.Sprintf(`(range %d %d %d)`, lo, hi, tc.step)
+			coll = fmt.Sprintf(`(map (fn [x] (* x x)) (filter even? %s))`, coll)
+			if tc.take > 0 {
+				coll = fmt.Sprintf(`(take %d %s)`, tc.take, coll)
+			}
+			got := evalTestScript(t, fmt.Sprintf(`(reduce + 0 %s)`, coll))
+			want := new(big.Int)
+			count := 0
+			for i := lo; (tc.step > 0 && i < hi) || (tc.step < 0 && i > hi); i += tc.step {
+				if i%2 != 0 {
+					continue
+				}
+				if tc.take > 0 && count == tc.take {
+					break
+				}
+				v := new(big.Int).SetInt64(int64(i))
+				want.Add(want, v.Mul(v, v))
+				count++
+			}
+			var wantObj coretypes.Object = coretypes.MakeBigInt(want)
+			if want.IsInt64() && int64(int(want.Int64())) == want.Int64() {
+				wantObj = coretypes.MakeInt(int(want.Int64()))
+			}
+			if !got.Equals(wantObj) {
+				t.Fatalf("got %s; want %s", got.ToString(false), wantObj.ToString(false))
+			}
+		})
+	}
+
+	noInit := evalTestScript(t, fmt.Sprintf(`(reduce + (take 4 (map (fn [x] (* x x)) (filter even? (range %d %d)))))`, start, end))
+	wantNoInit := new(big.Int)
+	count := 0
+	for i := start; i < end; i++ {
+		if i%2 == 0 {
+			v := big.NewInt(int64(i))
+			wantNoInit.Add(wantNoInit, v.Mul(v, v))
+			count++
+			if count == 4 {
+				break
+			}
+		}
+	}
+	if !noInit.Equals(coretypes.MakeBigInt(wantNoInit)) {
+		t.Fatalf("no-init got %s; want %sN", noInit.ToString(false), wantNoInit.String())
+	}
+}
+
+func TestRuntimeAuditPurePipelineNestedTakeStopsMonotonically(t *testing.T) {
+	rootText, overflowText := "46340", "46342"
+	if strconv.IntSize == 64 {
+		rootText, overflowText = "3037000498", "3037000500"
+	}
+	root, err := strconv.Atoi(rootText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	overflowValue, err := strconv.Atoi(overflowText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, script string
+		want         coretypes.Object
+	}{
+		{
+			"nested take after map and filter",
+			fmt.Sprintf(`(reduce + 0 (take 2 (take 1 (filter even? (map (fn [x] (* x x)) (range %d %d 2))))))`, root, root+4),
+			func() coretypes.Object {
+				v := new(big.Int).Mul(big.NewInt(int64(root)), big.NewInt(int64(root)))
+				if v.IsInt64() && int64(int(v.Int64())) == v.Int64() {
+					return coretypes.MakeInt(int(v.Int64()))
+				}
+				return coretypes.MakeBigInt(v)
+			}(),
+		},
+		{
+			"square overflow after upstream take exhausts",
+			fmt.Sprintf(`(reduce + 0 (take 2 (map (fn [x] (* x x)) (take 1 (range %d %d)))))`, overflowValue, overflowValue+5),
+			coretypes.MakeBigInt(new(big.Int).Mul(big.NewInt(int64(overflowValue)), big.NewInt(int64(overflowValue)))),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := evalTestScript(t, tc.script)
+			if !got.Equals(tc.want) {
+				t.Fatalf("got %s; want %s", got.ToString(false), tc.want.ToString(false))
+			}
+		})
+	}
+}
+
+func TestRuntimeAuditPurePipelineAccumulatorOverflow(t *testing.T) {
+	start := coretypes.MaxInt - 5
+	end := coretypes.MaxInt
+	for _, noInit := range []bool{false, true} {
+		name := "with-init"
+		init := fmt.Sprintf(`%d `, coretypes.MaxInt-1)
+		if noInit {
+			name = "without-init"
+			init = ""
+		}
+		t.Run(name, func(t *testing.T) {
+			script := fmt.Sprintf(`(reduce + %s(filter even? (range %d %d)))`, init, start, end)
+			got := evalTestScript(t, script)
+			want := big.NewInt(0)
+			if !noInit {
+				want.SetInt64(int64(coretypes.MaxInt - 1))
+			}
+			first := true
+			for i := start; i < end; i++ {
+				if i%2 == 0 {
+					if noInit && first {
+						want.SetInt64(int64(i))
+						first = false
+					} else {
+						want.Add(want, big.NewInt(int64(i)))
+					}
+				}
+			}
+			if !got.Equals(coretypes.MakeBigInt(want)) {
+				t.Fatalf("got %s; want %sN", got.ToString(false), want.String())
+			}
+		})
+	}
+
+	negativeWant := big.NewInt(0)
+	first := true
+	for i := end; i > start; i-- {
+		if i%2 == 0 {
+			if first {
+				negativeWant.SetInt64(int64(i))
+				first = false
+			} else {
+				negativeWant.Add(negativeWant, big.NewInt(int64(i)))
+			}
+		}
+	}
+	negative := evalTestScript(t, fmt.Sprintf(`(reduce + (filter even? (range %d %d -1)))`, end, start))
+	if !negative.Equals(coretypes.MakeBigInt(negativeWant)) {
+		t.Fatalf("negative no-init got %s; want %sN", negative.ToString(false), negativeWant.String())
+	}
+	multiply := evalTestScript(t, fmt.Sprintf(`(reduce * 2 (filter even? (range %d %d -1)))`, end, start))
+	multiplyWant := big.NewInt(2)
+	for i := end; i > start; i-- {
+		if i%2 == 0 {
+			multiplyWant.Mul(multiplyWant, big.NewInt(int64(i)))
+		}
+	}
+	if !multiply.Equals(coretypes.MakeBigInt(multiplyWant)) {
+		t.Fatalf("multiply got %s; want %sN", multiply.ToString(false), multiplyWant.String())
+	}
+
+	for _, take := range []int{1, 2, 4} {
+		got := evalTestScript(t, fmt.Sprintf(`(reduce + %d (take %d (filter even? (range %d %d))))`, coretypes.MaxInt-1, take, start, end))
+		want := new(big.Int).SetInt64(int64(coretypes.MaxInt - 1))
+		count := 0
+		for i := start; i < end && count < take; i++ {
+			if i%2 == 0 {
+				want.Add(want, big.NewInt(int64(i)))
+				count++
+			}
+		}
+		var wantObj coretypes.Object = coretypes.MakeBigInt(want)
+		if want.IsInt64() && int64(int(want.Int64())) == want.Int64() {
+			wantObj = coretypes.MakeInt(int(want.Int64()))
+		}
+		if !got.Equals(wantObj) {
+			t.Errorf("take %d got %s; want %s", take, got.ToString(false), wantObj.ToString(false))
+		}
+	}
+}
+
+func TestRuntimeAuditPooledFnFrames(t *testing.T) {
+	closureFactory := evalTestScript(t, `(fn [x] (fn [y] (+ x y)))`).(*Fn)
+	if closureFactory.fnExpr.framePoolSafe() {
+		t.Fatal("function returning closure must not use pooled frames")
+	}
+	f1 := closureFactory.Call([]coretypes.Object{coretypes.MakeInt(10)}).(coretypes.Callable)
+	f2 := closureFactory.Call([]coretypes.Object{coretypes.MakeInt(100)}).(coretypes.Callable)
+	requireInt(t, call1(f1, coretypes.MakeInt(1)), 11)
+	requireInt(t, call1(f2, coretypes.MakeInt(2)), 102)
+
+	reentrant := evalTestScript(t, `(let [a (atom 0)]
+  (letfn [(g [x] (f x))
+          (f [x] (if (= x 0) (inc @a) (swap! a g))) ]
+    (f 1)))`)
+	requireInt(t, reentrant, 1)
+
+	binary := evalTestScript(t, `(letfn [(g [x y] (f x y))
+       (f [x y] (if (= x 0) (+ x y) (g (dec x) (+ y 1))))]
+  (f 20 1))`)
+	requireInt(t, binary, 21)
+
+	throwing := evalTestScript(t, `(fn [x] (if (= x 0) (throw (ex-info "boom" {})) (+ x 1)))`).(*Fn)
+	for i := 0; i < 2; i++ {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Error("expected throw")
+				}
+			}()
+			call1(throwing, coretypes.MakeInt(0))
+		}()
+		requireInt(t, call1(throwing, coretypes.MakeInt(1)), 2)
+	}
+
+	pooled1 := evalTestScript(t, `(fn [x] (+ x 1))`).(*Fn)
+	pooled2 := evalTestScript(t, `(fn [x y] (+ x y))`).(*Fn)
+	if !pooled1.fnExpr.framePoolSafe() || !pooled2.fnExpr.framePoolSafe() {
+		t.Fatal("simple single-arity functions should use pooled frames")
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func(n int) {
+			registerGoroutineRT()
+			defer unregisterGoroutineRT()
+			defer wg.Done()
+			if got := call1(pooled1, coretypes.MakeInt(n)); !got.Equals(coretypes.MakeInt(n + 1)) {
+				t.Errorf("call1(%d) = %s", n, got.ToString(false))
+			}
+			if got := call2(pooled2, coretypes.MakeInt(n), coretypes.MakeInt(2)); !got.Equals(coretypes.MakeInt(n + 2)) {
+				t.Errorf("call2(%d) = %s", n, got.ToString(false))
+			}
+		}(i)
+	}
+	wg.Wait()
+}
+
 func TestLetfnPackRoundTripPreservesTreeWalkerBoundary(t *testing.T) {
 	const script = `(let [f (loop [n 1] (letfn [(f [x] (+ x n))] f))] (f 10))`
 	expr := compileTestExpr(t, script)
