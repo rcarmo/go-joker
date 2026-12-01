@@ -53,6 +53,7 @@ COMPARE_OUT ?= benchmarks/compare/out/latest
 DOCS_JOKER_BIN ?= $(PROJECT_TMP_ROOT)/build/go-joker-docs
 PARITY_OUT ?= docs/DIVERGENCE_MATRIX.md
 CLI_BIN ?= $(PROJECT_TMP_ROOT)/build/joker
+export CLI_BIN
 DIST_DIR ?= $(PROJECT_TMP_ROOT)/build/dist
 RELEASE_BINARY ?= $(PROJECT_TMP_ROOT)/build/joker-$(GOOS)-$(GOARCH)
 RELEASE_ASSET_DIR ?= $(PROJECT_TMP_ROOT)/build/releases/$(TAG)
@@ -381,10 +382,14 @@ release-hygiene-check:
 release-supply-chain-check:
 	tests/release_supply_chain_guard.sh .
 
+# The checker runs Go itself. Release the build wrapper's lock before invoking it.
 module-consumer-check: deps
 	@mkdir -p "$(TMPDIR)" "$(GOTMPDIR)"
 	$(GO_TEST) ./tools/modulecheck -- -count=1
-	$(GO) run ./tools/modulecheck .
+	@set -e; dir=$$(mktemp -d "$(TMPDIR)/modulecheck-bin-XXXXXX"); \
+	trap 'rm -f -- "$$dir/modulecheck"; rmdir -- "$$dir"' EXIT; \
+	$(GO) build -o "$$dir/modulecheck" ./tools/modulecheck; \
+	"$$dir/modulecheck" .
 
 release-check: export PROFILE_TESTS=1
 release-check: toolchain-check public-types-check public-types-generator-test arithmetic-docs-check release-hygiene-check release-supply-chain-check workflow-policy-check ai-check module-consumer-check
