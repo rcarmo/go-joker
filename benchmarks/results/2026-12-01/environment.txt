@@ -1,0 +1,62 @@
+Started (UTC): 2026-12-01T21:20:44Z
+Source revision: 77a05a03f0dac7d68fa30467d592ae9253a800c8
+go version go1.27.3 linux/amd64
+Bun: 1.4.5
+Python 3.14.4
+Architecture:                            x86_64
+CPU(s):                                  16
+Model name:                              13th Gen Intel(R) Core(TM) i5-1340P
+CPU quota (quota/period): 400000 100000
+Memory limit (bytes): 4294967296
+GOMAXPROCS=2 GOGC=35 GOMEMLIMIT=1800MiB; go-lowram uses -p=1 -gcflags=all=-c=1
+ 21:22:19 up 2 days,  1:31,  0 users,  load average: 1.87, 1.44, 0.89
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0    144 9814440  20944 20758680    0    0  1200  3432 9214   10  3  1 95  0  0  0
+ 0  0    144 9810256  20944 20758520    0    0     0     0 7126 21005  1  1 97  0  0  0
+ 0  0    144 9841140  20944 20758520    0    0     0  1400 16421 28838  3  2 95  0  0  0
+ 0  0    144 9842372  20944 20758520    0    0     0 85888 1065 1591  0  1 99  0  0  0
+/usr/local/bin/go-lowram test ./benchmarks/core ./cmd/joker ./examples/graphics/sdl-fluid/internal/fluid ./std/html ./std/jit ./std/json ./std/yaml -run \^\$ -bench . -benchmem -benchtime=250ms -count=10 -cpu=2 -timeout=35m
+Matched baseline: 6a9b61d7f3e119b46d514e386a01e1f3a3d88e74
+Baseline command (checkout of that revision): /usr/local/bin/go-lowram test ./benchmarks/core -run \^\$ -bench \^Benchmark\(CLBG\|Eval\|RuntimeAudit\$\|Fib20\$\|Tak\$\|LoopRecur1M\$\|ReduceRange10K\$\|ClosureCapture\$\|MapAssoc100\$\|VectorConj100\$\|TransducePipeline\$\) -benchmem -benchtime=250ms -count=10 -cpu=2 -timeout=25m
+ 21:36:51 up 2 days,  1:45,  0 users,  load average: 1.86, 2.01, 1.64
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0    144 9469508  24820 21059324    0    0  1196  3426 9271   10  4  1 95  0  0  0
+ 0  0    144 9402176  24820 21060088    0    0     0  6224 22672 48011  6  3 91  0  0  0
+ 0  0    144 9413028  24820 21060088    0    0     0     0  818  774  0  0 100  0  0  0
+ 2  0    144 9403128  24820 21060104    0    0     0   864 15965 28742  3  2 95  0  0  0
+Goja: v0.0.0-20260311135729-065cd970411c
+let-go revision: 5a6b9334fb1d13cfe114ee1dde740a83c9dda0cf
+Cross-runtime: five serial processes per port, five iterations per workload per process
+Mirrored let-go suite: three warmups and ten timed processes per runtime/workload
+ 21:39:56 up 2 days,  1:48,  0 users,  load average: 1.83, 1.91, 1.66
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0    144 9186444  24900 21298988    0    0  1195  3425 9274   10  4  1 95  0  0  0
+ 1  0    144 9186772  24900 21299416    0    0     0     0 1079  835  0  0 100  0  0  0
+ 1  0    144 9193176  24900 21299416    0    0     0     0 8283 22793  2  1 97  0  0  0
+ 0  0    144 9184980  24900 21299416    0    0     0  1164 12921 22535  2  1 97  0  0  0
+ASCII cold classification: $GO test ./benchmarks/core -run ^$ -bench ^BenchmarkASCIIColdClassification$ -benchmem -benchtime=1000x -count=10 -cpu=2
+ASCII record batch: 10 fresh processes, each $GO test ./benchmarks/core -run ^$ -bench ^BenchmarkASCIIRecordBatch$ -benchmem -benchtime=500x -count=1 -cpu=2
+
+Controlled A/B repeat: CPU affinity 0,1 (allowed: 0-15); fresh processes in A,B,B,A order, A=v42.12.6 and B=77a05a03.
+Each block: taskset -c 0,1 <test executable> -test.run=^$ -test.bench=^Benchmark(Fib20|Tak|LoopRecur1M|ReduceRange10K|ClosureCapture|MapAssoc100|VectorConj100|TransducePipeline|RuntimeAudit)$ -test.benchmem -test.benchtime=250ms -test.count=5 -test.cpu=2
+ 21:44:17 up 2 days,  1:52,  0 users,  load average: 0.44, 1.24, 1.45
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 4  0    144 9078068  25076 21443144    0    0  1193  3424 9275   10  4  1 95  0  0  0
+ 0  0    144 9062028  25088 21443152    0    0     0  1592 14889 33258  3  2 96  0  0  0
+ 0  0    144 9062028  25088 21443152    0    0     0     0  519  842  0  0 100  0  0  0
+ 0  0    144 9085536  25088 21443152    0    0     0  1368 15394 31408  3  2 94  0  0  0
+
+Pinned direct comparison: CPU affinity 0,1. Five interleaved rounds; two Go samples per ref per round, five iterations per other runtime process.
+Each Go block: taskset -c 0,1 <test executable> -test.run=^$ -test.bench=^Benchmark(Eval(ArithmeticLoop|RecursiveFib|TailRecursiveSumLoopRecur|MapUpdateLoopBestJoker|WordFrequency)|CLBG(SpectralNormBestJoker|BinaryTrees(BestJoker)?|NBody(BestJoker)?|FannkuchRedux(BestJoker)?|Mandelbrot(BestJoker)?|Fasta|Pidigits|KnucleotideBestJoker|ReverseComplementBestJoker|RegexReduxBestJoker))$ -test.benchmem -test.benchtime=250ms -test.count=2 -test.cpu=2
+The full Go suite and mirrored let-go suite ran separately, without CPU affinity.
+ 21:46:35 up 2 days,  1:55,  0 users,  load average: 0.50, 1.04, 1.36
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  0    144 9152288  25208 21444864    0    0  1192  3422 9275   10  4  1 95  0  0  0
+ 1  1    144 9140260  25208 21444868    0    0     0 64148 9079 32828  4  3 92  0  0  0
+ 1  0    144 9131060  25208 21444828    0    0     0   892 22000 80744  6  3 91  0  0  0
+ 0  0    144 9142448  25208 21444844    0    0     0   304 2211 2190  0  0 99  0  0  0

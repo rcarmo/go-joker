@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/project-env.sh" || exit 1
+GO=${GO:-go}
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${1:-${ROOT_DIR}/benchmarks/compare/out/latest}"
@@ -44,7 +45,7 @@ else
   printf "# SKIPPED: bun/node not found\n" >"${OUT_DIR}/bun.txt"
 fi
 
-if command -v go >/dev/null 2>&1; then
+if command -v "$GO" >/dev/null 2>&1; then
   GOJA_TMP="${OUT_DIR}/goja-tmp"
   rm -rf "${GOJA_TMP}"
   mkdir -p "${GOJA_TMP}"
@@ -59,7 +60,7 @@ require github.com/dop251/goja v0.0.0-20260311135729-065cd970411c
 EOF
 
   echo "[compare] running goja: go run (temp module)"
-  if (cd "${GOJA_TMP}" && go mod tidy && go run ./main.go) >"${OUT_DIR}/goja.txt" 2>"${OUT_DIR}/goja.err"; then
+  if (cd "${GOJA_TMP}" && "$GO" mod tidy && "$GO" run ./main.go) >"${OUT_DIR}/goja.txt" 2>"${OUT_DIR}/goja.err"; then
     rm -f "${OUT_DIR}/goja.err"
     echo "[compare] goja: ok"
   else
@@ -79,15 +80,15 @@ else
   printf "# SKIPPED: lg/let-go not found\n" >"${OUT_DIR}/letgo.txt"
 fi
 
-if command -v go >/dev/null 2>&1; then
+if command -v "$GO" >/dev/null 2>&1; then
   echo "[compare] validating runtime result payloads"
-  go run "${ROOT_DIR}/benchmarks/compare/validate_results.go" \
+  "$GO" run "${ROOT_DIR}/benchmarks/compare/validate_results.go" \
     "${OUT_DIR}/python.txt" \
     "${OUT_DIR}/bun.txt" \
     "${OUT_DIR}/goja.txt" \
     "${OUT_DIR}/letgo.txt" | tee "${OUT_DIR}/result-validation.txt"
 
-  run_capture report go run "${ROOT_DIR}/benchmarks/compare/render_table.go" \
+  run_capture report "$GO" run "${ROOT_DIR}/benchmarks/compare/render_table.go" \
     -history "${ROOT_DIR}/benchmarks/benchmark-history.json" \
     -python "${OUT_DIR}/python.txt" \
     -bun "${OUT_DIR}/bun.txt" \
@@ -97,8 +98,8 @@ if command -v go >/dev/null 2>&1; then
 
   GOJOKER_COMPARE_BIN="${PROJECT_TMP_ROOT}/build/compare-go-joker"
   echo "[compare] building go-joker for let-go suite: ${GOJOKER_COMPARE_BIN}"
-  go build -o "${GOJOKER_COMPARE_BIN}" "${ROOT_DIR}/cmd/joker"
-  GOJOKER_BIN="${GOJOKER_COMPARE_BIN}" run_capture letgo-suite-report go run "${ROOT_DIR}/benchmarks/compare/run_letgo_suite.go" \
+  "$GO" build -o "${GOJOKER_COMPARE_BIN}" "${ROOT_DIR}/cmd/joker"
+  GOJOKER_BIN="${GOJOKER_COMPARE_BIN}" run_capture letgo-suite-report "$GO" run "${ROOT_DIR}/benchmarks/compare/run_letgo_suite.go" \
     -bench-dir "${ROOT_DIR}/benchmarks/compare/letgo_suite" \
     -out "${OUT_DIR}/letgo-suite-comparison.md" \
     -json "${OUT_DIR}/letgo-suite-results.json"

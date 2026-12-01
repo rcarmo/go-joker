@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -119,7 +120,7 @@ def main() -> int:
     ap.add_argument("--bench", default="BenchmarkCLBG|BenchmarkEval|BenchmarkWasm")
     ap.add_argument("--benchtime", default="5x")
     ap.add_argument("--timeout", default="600s")
-    ap.add_argument("--pkg", default="./core")
+    ap.add_argument("--pkg", default="./benchmarks/core")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--raw-dir", type=Path)
     ap.add_argument("--env", action="append", default=[], help="KEY=VALUE passed to go test")
@@ -127,8 +128,6 @@ def main() -> int:
 
     env = None
     if args.env:
-        import os
-
         env = os.environ.copy()
         for item in args.env:
             k, _, v = item.partition("=")
@@ -137,7 +136,7 @@ def main() -> int:
     samples: Dict[str, List[Sample]] = {}
     raw_outputs: List[str] = []
     cmd = [
-        "go",
+        (env if env is not None else os.environ).get("GO", "go"),
         "test",
         args.pkg,
         "-run",

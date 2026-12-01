@@ -64,6 +64,13 @@ func main() {
 	}
 
 	baseline := findSeries(h, "baseline-stable")
+	exclusions := h.Metadata.NonComparable
+	for _, s := range h.Series {
+		if s.ID == "matched-release" {
+			baseline, exclusions = s, nil
+			break
+		}
+	}
 	current := findSeries(h, "current")
 
 	var rows []Row
@@ -73,7 +80,7 @@ func main() {
 		}
 		r := Row{Name: name, CurrentMS: cur.MSPerOp}
 		comparable := true
-		for _, excluded := range h.Metadata.NonComparable {
+		for _, excluded := range exclusions {
 			if name == excluded {
 				comparable = false
 			}
@@ -128,7 +135,7 @@ svg{background:var(--bg)}.panel{fill:var(--panel);stroke:var(--border)}.row{fill
 	b.WriteString(fmt.Sprintf(`<rect x="0" y="0" width="1200" height="%d" fill="var(--bg)"/>`, height))
 	b.WriteString(fmt.Sprintf(`<rect class="panel" x="20" y="20" width="1160" height="%d" rx="14"/>`, height-40))
 	b.WriteString(`<text class="text title" x="40" y="56">Joker benchmark improvements</text>`)
-	b.WriteString(fmt.Sprintf(`<text class="muted subtitle" x="40" y="76">Generated from benchmark-history.json • Host: %s</text>`, h.Metadata.Host))
+	b.WriteString(fmt.Sprintf(`<text class="muted subtitle" x="40" y="76">Host: %s · Baseline: %s</text>`, h.Metadata.Host, baseline.Label))
 
 	y := headerHeight
 	for _, r := range rows {
@@ -137,7 +144,7 @@ svg{background:var(--bg)}.panel{fill:var(--panel);stroke:var(--border)}.row{fill
 
 		displayName := strings.ReplaceAll(r.Name, "_", " ")
 		b.WriteString(fmt.Sprintf(`<text class="text label" x="10" y="20">%s</text>`, displayName))
-		b.WriteString(fmt.Sprintf(`<text class="muted small" x="10" y="40">%.1f ms</text>`, r.CurrentMS))
+		b.WriteString(fmt.Sprintf(`<text class="muted small" x="10" y="40">%.4g ms</text>`, r.CurrentMS))
 
 		if r.HasBaseline {
 			b.WriteString(`<rect class="track" x="180" y="10" width="600" height="14" rx="5"/>`)
@@ -150,7 +157,7 @@ svg{background:var(--bg)}.panel{fill:var(--panel);stroke:var(--border)}.row{fill
 				barClass = "gap"
 			}
 			b.WriteString(fmt.Sprintf(`<rect class="%s" x="180" y="28" width="%d" height="14" rx="5"/>`, barClass, r.CurrentWidth))
-			b.WriteString(fmt.Sprintf(`<text class="muted tiny" x="800" y="20">baseline: %.1f ms</text>`, r.BaselineMS))
+			b.WriteString(fmt.Sprintf(`<text class="muted tiny" x="800" y="20">baseline: %.4g ms</text>`, r.BaselineMS))
 			b.WriteString(fmt.Sprintf(`<text class="text label" x="800" y="40">%.1f%% %s</text>`, r.DeltaPct, speedupLabel(r.DeltaPct)))
 		} else {
 			barWidth := 600
@@ -256,9 +263,9 @@ svg{background:var(--bg)}.panel{fill:var(--panel);stroke:var(--border)}.row{fill
 
 		displayName := strings.ReplaceAll(r.Name, "_", "-")
 		b.WriteString(fmt.Sprintf(`<text class="text label" x="10" y="28">%s</text>`, displayName))
-		b.WriteString(fmt.Sprintf(`<text class="muted small" x="170" y="28">%.3f</text>`, r.JokerMS))
-		b.WriteString(fmt.Sprintf(`<text class="muted small" x="260" y="28">%.2f</text>`, r.PythonMS))
-		b.WriteString(fmt.Sprintf(`<text class="muted small" x="350" y="28">%.2f</text>`, r.GojaMS))
+		b.WriteString(fmt.Sprintf(`<text class="muted small" x="170" y="28">%.4g</text>`, r.JokerMS))
+		b.WriteString(fmt.Sprintf(`<text class="muted small" x="260" y="28">%.4g</text>`, r.PythonMS))
+		b.WriteString(fmt.Sprintf(`<text class="muted small" x="350" y="28">%.4g</text>`, r.GojaMS))
 
 		pyClass := "win"
 		if r.VsPython >= 1 && r.VsPython < 2 {

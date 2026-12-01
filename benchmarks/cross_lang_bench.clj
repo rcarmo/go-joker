@@ -10,7 +10,7 @@
     (loop [i 0 sum 0 result nil]
       (if (= i iters)
         (let [avg-ms (/ (double sum) iters 1000000.0)]
-          (println (format "%-30s %10.2f ms/op  (result: %s)" name avg-ms (str result))))
+          (println (format "%-30s %13.6f ms/op  (result: %s)" name avg-ms (str result))))
         (let [t0 (now-ns)
               r  (f)
               dt (- (now-ns) t0)]

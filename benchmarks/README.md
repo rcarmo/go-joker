@@ -4,89 +4,61 @@
 
 13 CLBG benchmarks adapted from the [Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), plus 2 additional runtime micro-workloads (`map_update_loop`, `word_frequency`). Scaled down for benchmark harness practicality.
 
-### Validated comparison tables (2026-09-06)
+### Validated comparison tables (2026-12-01)
 
-Fresh runs on the i7-12700, after checking 97–99% CPU idle. Joker values are medians of five one-second Go samples; Python, Bun/JSC, Goja and let-go were all rerun and output-validated. All times below are milliseconds/op. Best-Joker/native helpers and portable interpreted execution are different workloads; these results do not identify the WASM tier.
+The snapshot ran on 13th Gen Intel(R) Core(TM) i5-1340P with Go 1.27.3. Each direct comparison ran on CPUs 0 and 1 in five interleaved rounds. Joker cells use medians of ten 250 ms samples. Each other cell shows the median of five process means (five iterations per process). All four ports passed checksum validation. Times are milliseconds per operation.
 
 | Benchmark | Joker | Python | Bun/JSC | Goja | let-go | Winner |
 |---|---:|---:|---:|---:|---:|---|
-| arithmetic-loop | 0.467ms | 5.370ms | 0.200ms | 10.480ms | 8.160ms | Bun/JSC |
-| recursive-fib | 35.081ms | 10.000ms | 0.790ms | 40.060ms | 25.850ms | Bun/JSC |
-| tail-recursive-sum | 0.083ms | 3.830ms | 0.230ms | 6.860ms | 4.980ms | Joker |
-| spectral-norm | 0.096ms | 12.080ms | 0.710ms | 37.000ms | 27.460ms | Joker |
-| binary-trees | 3.259ms | 20.510ms | 3.600ms | 99.670ms | 84.860ms | Joker |
-| nbody | 0.004921ms | 0.460ms | 0.230ms | 2.710ms | 1.660ms | Joker |
-| fannkuch | 0.140ms | 7.580ms | 0.540ms | 15.590ms | 13.380ms | Joker |
-| mandelbrot | 0.077ms | 5.560ms | 0.280ms | 17.280ms | 8.190ms | Joker |
-| fasta | 0.259ms | 0.090ms | 0.020ms | 0.230ms | 0.150ms | Bun/JSC |
-| pidigits | 4.063ms | 0.070ms | 0.110ms | 0.190ms | 0.140ms | Python |
-| knucleotide | 0.007836ms | 0.050ms | 0.070ms | 0.240ms | 0.220ms | Joker |
-| reverse-complement | 0.000311ms | 0.010ms | 0.040ms | 0.050ms | 0.110ms | Joker |
-| regex-redux | 0.058ms | 0.100ms | 0.040ms | 0.110ms | 0.070ms | Bun/JSC |
-| map-update-loop | 0.001535ms | 0.270ms | 0.150ms | 0.990ms | 1.790ms | Joker |
-| word-frequency | 0.356ms | 0.470ms | 0.190ms | 1.070ms | 19.100ms | Bun/JSC |
+| arithmetic-loop | 0.5294075ms | 3.678627ms | 0.287558ms | 11.703419ms | 9.466406ms | Bun/JSC |
+| recursive-fib | 46.239642ms | 10.14793ms | 1.185478ms | 45.186586ms | 28.708244ms | Bun/JSC |
+| tail-recursive-sum | 0.097524ms | 2.806223ms | 0.259548ms | 7.500737ms | 5.48603ms | Joker |
+| spectral-norm | 0.1101805ms | 9.107347ms | 0.997835ms | 40.321913ms | 31.285088ms | Joker |
+| binary-trees | 5.215306ms | 19.981055ms | 4.121116ms | 158.015088ms | 100.998096ms | Bun/JSC |
+| nbody | 0.005211ms | 0.354385ms | 0.246452ms | 2.967702ms | 1.914784ms | Joker |
+| fannkuch | 0.159439ms | 5.066786ms | 0.628781ms | 17.687315ms | 15.53329ms | Joker |
+| mandelbrot | 0.089865ms | 2.321348ms | 0.619454ms | 19.664765ms | 9.1201ms | Joker |
+| fasta | 0.4164575ms | 0.060524ms | 0.068548ms | 0.252092ms | 0.133422ms | Python |
+| pidigits | 1.4690565ms | 0.060735ms | 0.123993ms | 0.225342ms | 0.303135ms | Python |
+| knucleotide | 0.0234ms | 0.039724ms | 0.172084ms | 0.252216ms | 0.53442ms | Joker |
+| reverse-complement | 0.0005019ms | 0.011486ms | 0.037861ms | 0.061248ms | 0.161988ms | Joker |
+| regex-redux | 0.1064345ms | 0.111915ms | 0.041443ms | 0.081594ms | 0.070673ms | Bun/JSC |
+| map-update-loop | 0.001737ms | 0.223847ms | 0.247949ms | 1.114977ms | 3.498461ms | Joker |
+| word-frequency | 0.8204285ms | 0.410279ms | 0.207822ms | 0.998994ms | 23.736372ms | Bun/JSC |
 
-Joker wins **9/15** displayed workloads, Bun/JSC **5/15**, and Python **1/15**. The separate mirrored let-go suite favours go-joker on **2/7** workloads (loop-recur and reduce).
+Workload wins: Joker **8/15**, Python **2/15**, Bun/JSC **5/15**. In the separate mirrored let-go suite, go-joker won 3/7 (fib, loop-recur, reduce). The direct table selects some native helpers; it does not identify a WASM tier.
 
-The full 26-benchmark Joker samples, environment details and cross-runtime outputs are in [results/2026-09-06](results/2026-09-06/). The previous snapshot and charts are preserved in [history/2026-05-22](history/2026-05-22/).
-
-The corrected pidigits fixture uses arbitrary-precision integer quotient and checksum 129. Its historical timings are not comparable and are excluded from baseline-speedup charts. Portable Binary Trees measured 76.326 ms/op; its best-Joker helper measured 3.259 ms/op. Portable Mandelbrot measured 0.140 ms/op; the best-Joker helper measured 0.077 ms/op. See the [complete Joker summary](results/2026-09-06/joker-summary.md) for allocations, variation and all portable/helper pairs.
-
-Older optimisation notes below are historical measurements, not this refresh.
+See [all 97 Go scenarios](results/2026-12-01/go-summary.md), [comparison inputs and outputs](results/2026-12-01/), and [the previous snapshot](history/2026-09-06/). The corrected integer-quotient pidigits benchmark returns 129; the pre-correction historical timings are not comparable.
 
 ## Parallel benchmark variants
 
-Parallel variants are intentionally tracked separately from the single-threaded baseline benchmarks so language/runtime parity numbers remain comparable while still exposing multicore throughput.
+The portable Binary Trees variants ran on the same host with `-cpu=2`. Each row is the median of ten samples.
 
-Run these with a fixed Go scheduler width:
-
-```bash
-mkdir -p .cache/tmp .cache/gotmp
-GOMAXPROCS=4 TMPDIR=$PWD/.cache/tmp GOTMPDIR=$PWD/.cache/gotmp \
-  go test ./core -run '^$' -bench '^BenchmarkCLBGBinaryTrees$' -benchmem -benchtime=30x
-
-GOMAXPROCS=4 TMPDIR=$PWD/.cache/tmp GOTMPDIR=$PWD/.cache/gotmp \
-  go test ./core -run '^$' -bench '^BenchmarkCLBGBinaryTreesParallel$' -benchmem -benchtime=30x
-```
-
-Current audit results, run one benchmark per isolated `tmux` session with `GOMAXPROCS=4` on i7-12700:
-
-| Benchmark | Time | Allocated | Allocs | Notes |
-|---|---:|---:|---:|---|
-| `BenchmarkCLBGBinaryTrees` | 101.0ms/op | 38.8MB/op | 1,096,463/op | single-thread baseline |
-| `BenchmarkCLBGBinaryTreesParallel` | 51.1ms/op | 77.6MB/op | 2,192,161/op | `pmap` over independent tree depths; **1.98× faster** |
-
-Audit notes:
-
-- `binary-trees` remains the accepted concurrency variant: each depth/iteration group is independent and coarse enough to amortize `pmap` overhead when benchmarked in isolated sessions.
-- `mandelbrot` row-level parallelism and `spectral-norm` row-level parallelism were tested but rejected for now because their scaled-down benchmark sizes are too small; goroutine/list materialization overhead outweighed the work.
-- A `pcalls` variant of recursive `fib` exposed a missing IR dispatch path for captured/self-recursive `*Fn` calls from the tree walker. That correctness/performance bug is fixed, but the parallel benchmark variant is still rejected because `pcalls` overhead dominates at this scaled-down size.
-
-## Parser Benchmarks (Pure Implementations)
-
-Same recursive-descent algorithm in each language. No native/C library calls.
-
-| Parser | Joker | Python 3.13 | Bun/JSC | vs Python | vs Bun |
-|---|---:|---:|---:|---:|---:|
-| JSON small (78 chars) | 337µs | 17.9µs | 2.1µs | 19× | 161× |
-| JSON medium (340 chars) | 1421µs | 52.5µs | 11.6µs | 27× | 123× |
-| XML small (80 chars) | 523µs | 11.6µs | 2.3µs | 45× | 227× |
-| XML medium (330 chars) | 2041µs | 46.6µs | 9.7µs | 44× | 210× |
-| YAML small (45 chars) | 153µs | 2.3µs | 1.8µs | 67× | 85× |
-| YAML medium (180 chars) | 478µs | 7.2µs | 5.2µs | 66× | 92× |
-| HTML small (50 chars) | 85µs | 4.8µs | 1.1µs | 18× | 77× |
-| HTML medium (200 chars) | 599µs | 23.3µs | 5.5µs | 26× | 109× |
-
-### Native Go-backed Parsing (std/ namespaces)
-
-| Parser | Joker Native | Python (pure) | vs Python |
+| Variant | ms/op | B/op | Allocations/op |
 |---|---:|---:|---:|
-| JSON small | 3.4µs | 17.9µs | **5× faster** |
-| JSON medium | 17.3µs | 52.5µs | **3× faster** |
-| HTML small | 0.22µs | 4.8µs | **22× faster** |
-| HTML medium | 1.6µs | 23.3µs | **15× faster** |
+| `CLBGBinaryTrees` | 347.055745 | 38184976 | 1275902 |
+| `CLBGBinaryTreesParallel` | 178.153107 | 38218696 | 1276423 |
 
-## Latest profile audit
+The parallel variant uses `pmap` over independent depths. These figures are separate from the single-threaded source used in the main comparison.
+
+## Parser benchmarks
+
+Median microseconds per operation on the current host. The Joker-source and Go-backed implementations use the corresponding repository input sizes. HTML measures entity decoding. There is no Go-backed XML benchmark in this suite.
+
+| Parser | Joker source (µs/op) | Go-backed (µs/op) |
+|---|---:|---:|
+| JSON small | 937.64 | 4.9315 |
+| JSON medium | 4212.031 | 21.28 |
+| XML small | 1279.339 | — |
+| XML medium | 6045.584 | — |
+| YAML small | 578.416 | 8.7405 |
+| YAML medium | 1928.6215 | 19.3785 |
+| HTML small | 347.881 | 0.15065 |
+| HTML medium | 1877.416 | 0.7277 |
+
+The [earlier cross-language parser figures](history/2026-09-06/legacy-parser-and-parallel.md) remain historical; the current repository has no matching Python or Bun parser harness.
+
+## Historical profile audit
 
 A full benchmark/profile pass was recorded in [`docs/BENCHMARK_PROFILE_2026-05-12.md`](../docs/BENCHMARK_PROFILE_2026-05-12.md). The main finding is that portable/interpreted CLBG shapes are dominated by allocation churn and Go GC scanning; best-Joker/native-shaped variants remain low-allocation and fast. Near-term optimization should prioritize repeated IR compile/envelope allocation and IR frame-stack allocation over opcode-level micro-optimizations.
 
@@ -125,7 +97,7 @@ make compare-bench
 ```
 
 ```bash
-python3 benchmarks/cross_lang_bench.py        # CPython 3.13
+python3 benchmarks/cross_lang_bench.py        # CPython
 bun     benchmarks/cross_lang_bench.js        # Bun; Node fallback is supported by collect.sh
 lg      benchmarks/cross_lang_bench.clj       # let-go
 ```
@@ -166,21 +138,21 @@ Session start → final (best-of-5 min values):
 
 See [OPTIMIZATION_REPORT.md](../docs/OPTIMIZATION_REPORT.md) for the full architecture documentation.
 
-## let-go Benchmark Suite Parity (2026-09-06)
+## Mirrored let-go suite (2026-12-01)
 
-Three warmups and ten timed runs; current results in ms/op.
+Three warmups and ten timed processes per runtime and workload. Values are mean milliseconds per process, including startup.
 
 | Benchmark | let-go | go-joker | Winner |
 |---|---:|---:|---|
-| fib | 1733.2 | 2134.1 | let-go |
-| loop-recur | 48.6 | 8.84 | go-joker |
-| map-filter | 3.17 | 6.02 | let-go |
-| persistent-map | 15.0 | 16.9 | let-go |
-| reduce | 67.2 | 6.87 | go-joker |
-| tak | 1887.8 | 2637.2 | let-go |
-| transducers | 2.84 | 6.05 | let-go |
+| fib | 1943.1 | 367.7 | go-joker |
+| loop-recur | 71.5 | 29.3 | go-joker |
+| map-filter | 10.9 | 24.1 | let-go |
+| persistent-map | 33.8 | 42.6 | let-go |
+| reduce | 83.9 | 25.4 | go-joker |
+| tak | 2145.1 | 3058.8 | let-go |
+| transducers | 10.4 | 27.2 | let-go |
 
-Go-joker wins 2/7 workloads: loop-recur and reduce. See [raw results](results/2026-09-06/letgo-suite-comparison.md).
+Go-joker won 3/7 (fib, loop-recur, reduce). See the [complete comparison](results/2026-12-01/letgo-suite-comparison.md) and [individual samples](results/2026-12-01/letgo-suite-results.json).
 
 ## Language Compliance Suite
 

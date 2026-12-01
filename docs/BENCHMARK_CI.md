@@ -48,7 +48,7 @@ Noisy timing and bytes measurements are reported but not gated. Allocation count
 
 ## Current benchmark snapshot
 
-The [2026-09-06 refresh](BENCHMARK_RESULTS_2026-09-06.md) records fresh Joker and comparison-runtime samples. The corrected `pidigits` fixture uses integer quotient and checksum 129; do not compare its timings with the old floating-point fixture. Chart generators honour `metadata.non_comparable_baseline` in `benchmarks/benchmark-history.json`. Earlier snapshot data remains under `benchmarks/history/2026-05-22/`.
+The [2026-12-01 refresh](BENCHMARK_RESULTS_2026-12-01.md) records fresh Joker and comparison-runtime measurements plus a same-host v42.12.6 comparison. The corrected `pidigits` fixture uses integer quotient and checksum 129. Both matched revisions run it; the older floating-point fixture remains excluded from historical baseline ratios. Prior chart inputs are archived under `benchmarks/history/`.
 
 ## Maintenance policy
 

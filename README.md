@@ -14,33 +14,32 @@ This fork includes practical Babashka/let-go compatibility work beyond upstream 
 - The CLI entrypoint lives in `cmd/joker`; `make cli` builds `./cmd/joker` to `$(CLI_BIN)`, which defaults to `$PROJECT_TMP_ROOT/build/joker` (for example `/workspace/tmp/go-joker/build/joker` when `/workspace/tmp` is present, otherwise `/tmp/go-joker/build/joker`).
 - Portable Babashka fixture suite via `make bb-compat`.
 - Script-driven Babashka shim policy documented in `docs/BABASHKA_SHIM_ASSESSMENT.md`.
-- Tracing/profile tooling is documented in `docs/TRACING.md`. The `2026-09-06` cross-runtime comparison snapshot is in `docs/BENCHMARK_RESULTS_2026-09-06.md`; `docs/BENCHMARK_PROFILE_2026-05-12.md` supplies historical profile context, while `docs/RUNTIME_AUDIT_2026-11-03.md` records the separate v42.12.6 runtime correctness/profile audit.
+- Tracing/profile tooling is documented in `docs/TRACING.md`. The `2026-12-01` cross-runtime comparison snapshot is in `docs/BENCHMARK_RESULTS_2026-12-01.md`; `docs/BENCHMARK_PROFILE_2026-05-12.md` supplies historical profile context, while `docs/RUNTIME_AUDIT_2026-11-03.md` records the separate v42.12.6 runtime correctness/profile audit.
 
 ## Performance
 
-### Performance — Joker vs Python vs Bun/JSC vs Goja vs let-go (`2026-09-06` comparison snapshot)
+### Performance — Joker vs Python vs Bun/JSC vs Goja vs let-go (`2026-12-01` comparison snapshot)
 
 <img src="benchmarks/benchmark-transposed.svg" alt="benchmark comparison" width="100%">
 
-### vs. original Joker
+### Matched comparison vs v42.12.6
 
 <img src="benchmarks/benchmark-speedup.svg" alt="improvements" width="100%">
 
 ### Highlights
 
-Output-validated measurements from the **`2026-09-06` comparison snapshot**, run on Intel Core i7-12700 with Go 1.26.5. All four comparison runtimes were rerun; this is a dated snapshot, and the previous snapshot is archived.
+The **2026-12-01 snapshot** ran on 13th Gen Intel(R) Core(TM) i5-1340P with Go 1.27.3. All four comparison ports were rerun and their output was validated. The previous i7-12700 snapshot remains archived.
 
 | Workload | Snapshot result |
 |---|---|
-| Best-Joker comparison | **9/15** displayed workload wins; Bun/JSC 5, Python 1 |
-| Mandelbrot | **0.077 ms** native-helper path; **0.140 ms** portable path -- not a WASM-specific claim |
-| Binary Trees | **3.259 ms** best-Joker helper; **76.326 ms** portable |
-| N-body | **0.004921 ms** best-Joker helper; distinct from portable interpreted execution |
-| Mirrored let-go suite | go-joker wins **2/7**, on loop-recur and reduce |
-| Corrected pidigits | Integer-quotient checksum **129**; old timings excluded from historical speedup comparisons |
-| Concurrency | GIL-free goroutines, futures, promises, agents and pmap |
+| Direct comparison | Joker **8/15**, Python **2/15**, Bun/JSC **5/15** |
+| Mandelbrot | 0.08987 ms helper; 4.904 ms portable |
+| Binary Trees | 5.215 ms helper; 130.8 ms portable |
+| N-body | 0.005211 ms helper; 45.31 ms portable |
+| Mirrored let-go suite | go-joker won 3/7 (fib, loop-recur, reduce) |
+| Pidigits | Integer-quotient checksum **129**; pre-correction timings are not comparable |
 
-See [benchmark results and methodology](benchmarks/README.md) and the [full sample summary](benchmarks/results/2026-09-06/joker-summary.md). These microbenchmarks are not a general application-speed guarantee.
+See the [workloads and methods](benchmarks/README.md) and [all Go measurements](benchmarks/results/2026-12-01/go-summary.md). These microbenchmarks do not predict application speed.
 
 ## What's different from upstream Joker
 
@@ -125,7 +124,7 @@ Start with [`docs/START_HERE.md`](docs/START_HERE.md) for the shortest contribut
 - **WASM raster example**: `examples/graphics/fractal-flame.joke` renders Mandelbrot, Tricorn, and cubic flame variants through `joker.jit/compile-wasm` plus `joker.imaging/from-rgba32-domain-fn`.
 - **Wiki/static-site example**: `examples/wiki/static.joke` ports the wiki/static subset of `rcarmo/sushy` from Hy to Joker: folder-per-page content, RFC2822-style front matter, Markdown/plain/HTML rendering, dynamic serving via `joker.http/start-server`, static build output, Atom feed, sitemap, aliases/interwiki mappings, and static asset copying.
 
-The [execution-tier audit](docs/EXECUTION_TIER_AUDIT.md) documents numeric promotion, exact arithmetic, callback/fallback safety, WASM eligibility restrictions and remaining limitations. The [`2026-09-06` benchmark snapshot](docs/BENCHMARK_RESULTS_2026-09-06.md) records cross-runtime measurements separately from historical charts. The v42.12.6 [runtime audit](docs/RUNTIME_AUDIT_2026-11-03.md) covers runtime correctness and profiling; it is not a cross-runtime rerun.
+The [execution-tier audit](docs/EXECUTION_TIER_AUDIT.md) documents numeric promotion, exact arithmetic, callback/fallback safety, WASM eligibility restrictions and remaining limitations. The [`2026-12-01` benchmark snapshot](docs/BENCHMARK_RESULTS_2026-12-01.md) records cross-runtime measurements separately from historical charts. The v42.12.6 [runtime audit](docs/RUNTIME_AUDIT_2026-11-03.md) covers runtime correctness and profiling; it is not a cross-runtime rerun.
 
 ## Using from Go
 
@@ -204,7 +203,7 @@ The CLI output is Markdown by default so agents and terminals can consume it dir
 
 ## Benchmarks
 
-> **Note:** The CLBG programs were chosen as a starting point for optimizing the IR and WASM compilation pipeline, not because they represent realistic workloads. They stress specific interpreter bottlenecks (arithmetic loops, recursion, allocation, string processing) that guided the optimization work. Real-world gi scripts will have different profiles — the gains here prove the execution machinery works, not that every Joker program runs 500× faster.
+The CLBG programs stress specific runtime paths: arithmetic, recursion, allocation and string processing. Timings depend on the workload, execution path and host.
 
 ```bash
 # Full CLBG suite + micro benchmarks
@@ -214,8 +213,10 @@ go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBG|BenchmarkEval|Benchmar
 python3 benchmarks/cross_lang_bench.py
 bun benchmarks/cross_lang_bench.js
 
-# Regenerate charts
+# Regenerate the current charts from benchmark-history.json
 go run ./tools/benchmarks/generate_svg.go ./benchmarks
+go run ./tools/benchmarks/generate_transposed.go
+go run ./tools/benchmarks/generate_speedup.go
 
 # Reproduce CI's VM benchmark subset. CI also runs BenchmarkCLBG separately.
 source scripts/project-env.sh

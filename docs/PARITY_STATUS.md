@@ -1,6 +1,6 @@
 # Parity Status: let-go runtime + Clojure language compliance
 
-_Last updated: 2026-05-11 (post Babashka pods/EDN/Transit compatibility pass)_
+_Runtime benchmarks refreshed 2026-12-01. Language compliance figures are unchanged._
 
 ## Scope
 
@@ -23,19 +23,19 @@ Runner/output:
 - `benchmarks/compare/out/latest/letgo-suite-comparison.md`
 - `benchmarks/compare/out/latest/letgo-suite-results.json`
 
-### Measured results (2026-09-06, ms/op)
+### Measured results (2026-12-01, mean ms per process)
 
 | Benchmark | let-go | go-joker | Winner |
 |---|---:|---:|---|
-| fib | 1733.2 | 2134.1 | let-go |
-| loop-recur | 48.6 | 8.84 | go-joker |
-| map-filter | 3.17 | 6.02 | let-go |
-| persistent-map | 15.0 | 16.9 | let-go |
-| reduce | 67.2 | 6.87 | go-joker |
-| tak | 1887.8 | 2637.2 | let-go |
-| transducers | 2.84 | 6.05 | let-go |
+| fib | 1943.1 | 367.7 | go-joker |
+| loop-recur | 71.5 | 29.3 | go-joker |
+| map-filter | 10.9 | 24.1 | let-go |
+| persistent-map | 33.8 | 42.6 | let-go |
+| reduce | 83.9 | 25.4 | go-joker |
+| tak | 2145.1 | 3058.8 | let-go |
+| transducers | 10.4 | 27.2 | let-go |
 
-Go-joker wins 2/7 workloads. See [full current results](../benchmarks/results/2026-09-06/letgo-suite-comparison.md). Compliance figures below are historical and were not rerun by this performance refresh.
+Go-joker won 3/7 workloads. See the [complete comparison](../benchmarks/results/2026-12-01/letgo-suite-comparison.md) and [individual samples](../benchmarks/results/2026-12-01/letgo-suite-results.json). The suite includes process startup and validates the output of each workload before timing.
 
 ## 2) Language compliance parity
 

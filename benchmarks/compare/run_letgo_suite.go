@@ -24,11 +24,12 @@ type runtimeSpec struct {
 }
 
 type benchStat struct {
-	MeanMS   float64 `json:"mean_ms"`
-	StddevMS float64 `json:"stddev_ms"`
-	Runs     int     `json:"runs"`
-	Skipped  bool    `json:"skipped,omitempty"`
-	Reason   string  `json:"reason,omitempty"`
+	MeanMS   float64   `json:"mean_ms"`
+	StddevMS float64   `json:"stddev_ms"`
+	Runs     int       `json:"runs"`
+	Samples  []float64 `json:"samples_ms,omitempty"`
+	Skipped  bool      `json:"skipped,omitempty"`
+	Reason   string    `json:"reason,omitempty"`
 }
 
 type output struct {
@@ -311,7 +312,7 @@ func main() {
 				continue
 			}
 			m, s := meanStddev(times)
-			results[b][rt.Name] = benchStat{MeanMS: m, StddevMS: s, Runs: len(times)}
+			results[b][rt.Name] = benchStat{MeanMS: m, StddevMS: s, Runs: len(times), Samples: times}
 		}
 	}
 
@@ -323,7 +324,7 @@ func main() {
 	var md strings.Builder
 	md.WriteString("# let-go benchmark suite comparison\n\n")
 	md.WriteString("Benchmarks mirrored from `nooga/let-go/benchmark` (`fib`, `loop-recur`, `map-filter`, `persistent-map`, `reduce`, `tak`, `transducers`).\n\n")
-	md.WriteString(fmt.Sprintf("Warmup: %d, timed runs: %d. Values are ms/op (lower is better).\n\n", *warmup, *runs))
+	md.WriteString(fmt.Sprintf("Warmups: %d; timed runs: %d. Values are mean milliseconds per process, including startup (lower is better).\n\n", *warmup, *runs))
 
 	md.WriteString("| Benchmark |")
 	for _, rt := range runtimes {

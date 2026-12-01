@@ -76,7 +76,7 @@ svg{background:var(--bg);font-family:Inter,system-ui,sans-serif}.title{fill:var(
 </style>
 `, w, hgt, w, hgt))
 	b.WriteString(`<text class="title" x="10" y="20">CLBG + micro comparisons — ms/op, lower is better</text>`)
-	b.WriteString(`<text class="subtitle" x="10" y="35">Green = fastest · Yellow = within 3× · Red = >3× slower · includes let-go v1.7.4</text>`)
+	b.WriteString(`<text class="subtitle" x="10" y="35">Green = fastest · Yellow = within 3× · Red = >3× slower</text>`)
 	for ci, d := range rows {
 		x := labelW + ci*cellW + cellW/2
 		b.WriteString(fmt.Sprintf(`<text class="header" x="%d" y="%d" text-anchor="middle">%s</text>`, x, headerH-8, d.name))
@@ -162,5 +162,5 @@ func fmtMs(v float64) string {
 	if v >= 1 {
 		return fmt.Sprintf("%.2f", v)
 	}
-	return fmt.Sprintf("%.3f", v)
+	return fmt.Sprintf("%.4g", v)
 }

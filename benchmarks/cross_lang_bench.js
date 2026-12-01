@@ -18,7 +18,7 @@ function bench(name, fn, iterations = 5) {
     times.push(nowNs() - start);
   }
   const avg = times.reduce((a, b) => a + b, 0) / times.length / 1_000_000;
-  console.log(`${name.padEnd(30)} ${avg.toFixed(2).padStart(10)} ms/op  (result: ${result})`);
+  console.log(`${name.padEnd(30)} ${avg.toFixed(6).padStart(13)} ms/op  (result: ${result})`);
 }
 
 // --- Arithmetic loop ---

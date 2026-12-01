@@ -1,0 +1,36 @@
+
+Vector Construction Benchmark
+==============================
+
+NewVectorFrom (via `vector` function)
+---------------------------------------------------------------------------
+  (vector)                                        102.65 ms  ( 1.026 us/op)
+  (vector 1)                                       77.19 ms  ( 0.772 us/op)
+  (vector 1 2 ... 10)                             173.63 ms  ( 1.736 us/op)
+  (apply vector (range 32))                       658.39 ms  ( 6.584 us/op)
+  (apply vector (range 33))                       929.11 ms  ( 9.291 us/op)
+  (apply vector (range 100))                     5293.83 ms  (52.938 us/op)
+  (apply vector (range 1000))                    6240.35 ms  (624.035 us/op)
+
+NewVectorFromSeq - Counted seqs (optimized path)
+---------------------------------------------------------------------------
+  (vec list-32)                                   126.20 ms  ( 1.262 us/op)
+  (vec list-100)                                 3308.52 ms  (33.085 us/op)
+  (vec list-1000)                                4437.75 ms  (443.775 us/op)
+  (vec (range 32))                                417.18 ms  ( 4.172 us/op)
+  (vec (range 100))                              4472.90 ms  (44.729 us/op)
+  (vec (range 1000))                             5569.26 ms  (556.926 us/op)
+  (vec (seq vec-100))                            3638.34 ms  (36.383 us/op)
+  (vec (seq vec-1000))                           4898.69 ms  (489.869 us/op)
+
+NewVectorFromSeq - Non-Counted seqs (fallback path)
+---------------------------------------------------------------------------
+  (vec (map identity (range 32)))                 988.70 ms  ( 9.887 us/op)
+  (vec (map identity (range 100)))               6584.39 ms  (65.844 us/op)
+  (vec (map identity (range 1000)))              7778.00 ms  (777.800 us/op)
+
+NewArrayVectorFrom (via map entries)
+---------------------------------------------------------------------------
+  (seq {:a 1 :b 2 :c 3 :d 4})                     231.39 ms  ( 2.314 us/op)
+  (seq (zipmap (range 8) (range 8)))              357.80 ms  ( 3.578 us/op)
+  (first {:a 1})                                   49.02 ms  ( 0.490 us/op)

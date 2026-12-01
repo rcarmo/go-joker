@@ -2,14 +2,15 @@
   "metadata": {
     "project": "go-joker",
     "scope": "core interpreter optimization",
-    "host": "12th Gen Intel(R) Core(TM) i7-12700",
-    "command": "go benchmark median of 5 runs, benchtime=1s, plus result-validated comparative runtime run 2026-05-22",
-    "updated": "2026-09-06",
-    "note": "Joker medians: five one-second samples. Comparison runtimes: fresh five-iteration runs, outputs validated. Native-helper and portable results are distinct. pidigits now uses arbitrary-precision quotient; historical pidigits speedups are excluded.",
-    "source": "benchmarks/results/2026-09-06",
+    "host": "13th Gen Intel(R) Core(TM) i5-1340P",
+    "command": "Direct comparison on CPUs 0,1: five rounds, two 250 ms Go samples per ref per round; ports use five-iteration process means. Mirrored let-go: 3 warmups, 10 timed processes.",
+    "updated": "2026-12-01",
+    "note": "Same-host release baseline is v42.12.6. Historical baseline remains unchanged and is not comparable for the old pidigits fixture. Goja and let-go revisions and exact commands are recorded with the results.",
+    "source": "benchmarks/results/2026-12-01",
     "non_comparable_baseline": [
       "pidigits"
-    ]
+    ],
+    "source_revision": "77a05a03f0dac7d68fa30467d592ae9253a800c8"
   },
   "series": [
     {
@@ -58,125 +59,176 @@
       }
     },
     {
-      "id": "current",
-      "label": "Current best-Joker (2026-09-06 rerun)",
+      "id": "matched-release",
+      "label": "v42.12.6",
       "benchmarks": {
         "arithmetic_loop": {
-          "ms_per_op": 0.467072
-        },
-        "binary_trees": {
-          "ms_per_op": 3.258788
-        },
-        "fannkuch": {
-          "ms_per_op": 0.140377
-        },
-        "fasta": {
-          "ms_per_op": 0.259189
-        },
-        "knucleotide": {
-          "ms_per_op": 0.007836
-        },
-        "mandelbrot": {
-          "ms_per_op": 0.077021
-        },
-        "map_update_loop": {
-          "ms_per_op": 0.001535
-        },
-        "nbody": {
-          "ms_per_op": 0.004921
-        },
-        "pidigits": {
-          "ms_per_op": 4.063216
+          "ms_per_op": 0.5294815
         },
         "recursive_fib": {
-          "ms_per_op": 35.080718
-        },
-        "regex_redux": {
-          "ms_per_op": 0.057774
-        },
-        "reverse_complement": {
-          "ms_per_op": 0.0003108
-        },
-        "spectral_norm": {
-          "ms_per_op": 0.096218
+          "ms_per_op": 46.408207
         },
         "tail_recursive_sum": {
-          "ms_per_op": 0.082875
+          "ms_per_op": 0.0972765
+        },
+        "spectral_norm": {
+          "ms_per_op": 0.1093705
+        },
+        "binary_trees": {
+          "ms_per_op": 5.225459
+        },
+        "nbody": {
+          "ms_per_op": 0.0052595
+        },
+        "fannkuch": {
+          "ms_per_op": 0.160055
+        },
+        "mandelbrot": {
+          "ms_per_op": 0.089919
+        },
+        "fasta": {
+          "ms_per_op": 0.422336
+        },
+        "pidigits": {
+          "ms_per_op": 1.8199015
+        },
+        "knucleotide": {
+          "ms_per_op": 0.024942
+        },
+        "reverse_complement": {
+          "ms_per_op": 0.0005463
+        },
+        "regex_redux": {
+          "ms_per_op": 0.1052635
+        },
+        "map_update_loop": {
+          "ms_per_op": 0.001849
         },
         "word_frequency": {
-          "ms_per_op": 0.356173
+          "ms_per_op": 0.8226245
+        }
+      }
+    },
+    {
+      "id": "current",
+      "label": "Best-Joker (2026-12-01)",
+      "benchmarks": {
+        "arithmetic_loop": {
+          "ms_per_op": 0.5294075
+        },
+        "recursive_fib": {
+          "ms_per_op": 46.239642
+        },
+        "tail_recursive_sum": {
+          "ms_per_op": 0.097524
+        },
+        "spectral_norm": {
+          "ms_per_op": 0.1101805
+        },
+        "binary_trees": {
+          "ms_per_op": 5.215306
+        },
+        "nbody": {
+          "ms_per_op": 0.005211
+        },
+        "fannkuch": {
+          "ms_per_op": 0.159439
+        },
+        "mandelbrot": {
+          "ms_per_op": 0.089865
+        },
+        "fasta": {
+          "ms_per_op": 0.4164575
+        },
+        "pidigits": {
+          "ms_per_op": 1.4690565
+        },
+        "knucleotide": {
+          "ms_per_op": 0.0234
+        },
+        "reverse_complement": {
+          "ms_per_op": 0.0005019
+        },
+        "regex_redux": {
+          "ms_per_op": 0.1064345
+        },
+        "map_update_loop": {
+          "ms_per_op": 0.001737
+        },
+        "word_frequency": {
+          "ms_per_op": 0.8204285
         }
       }
     }
   ],
   "cross_language": {
-    "bun_jsc": {
-      "arithmetic_loop": 0.2,
-      "recursive_fib": 0.79,
-      "tail_recursive_sum": 0.23,
-      "spectral_norm": 0.71,
-      "binary_trees": 3.6,
-      "nbody": 0.23,
-      "fannkuch": 0.54,
-      "mandelbrot": 0.28,
-      "fasta": 0.02,
-      "pidigits": 0.11,
-      "knucleotide": 0.07,
-      "reverse_complement": 0.04,
-      "regex_redux": 0.04,
-      "map_update_loop": 0.15,
-      "word_frequency": 0.19
-    },
     "python_313": {
-      "arithmetic_loop": 5.37,
-      "recursive_fib": 10,
-      "tail_recursive_sum": 3.83,
-      "spectral_norm": 12.08,
-      "binary_trees": 20.51,
-      "nbody": 0.46,
-      "fannkuch": 7.58,
-      "mandelbrot": 5.56,
-      "fasta": 0.09,
-      "pidigits": 0.07,
-      "knucleotide": 0.05,
-      "reverse_complement": 0.01,
-      "regex_redux": 0.1,
-      "map_update_loop": 0.27,
-      "word_frequency": 0.47
+      "arithmetic_loop": 3.678627,
+      "recursive_fib": 10.14793,
+      "tail_recursive_sum": 2.806223,
+      "spectral_norm": 9.107347,
+      "binary_trees": 19.981055,
+      "nbody": 0.354385,
+      "fannkuch": 5.066786,
+      "mandelbrot": 2.321348,
+      "fasta": 0.060524,
+      "pidigits": 0.060735,
+      "knucleotide": 0.039724,
+      "reverse_complement": 0.011486,
+      "regex_redux": 0.111915,
+      "map_update_loop": 0.223847,
+      "word_frequency": 0.410279
+    },
+    "bun_jsc": {
+      "arithmetic_loop": 0.287558,
+      "recursive_fib": 1.185478,
+      "tail_recursive_sum": 0.259548,
+      "spectral_norm": 0.997835,
+      "binary_trees": 4.121116,
+      "nbody": 0.246452,
+      "fannkuch": 0.628781,
+      "mandelbrot": 0.619454,
+      "fasta": 0.068548,
+      "pidigits": 0.123993,
+      "knucleotide": 0.172084,
+      "reverse_complement": 0.037861,
+      "regex_redux": 0.041443,
+      "map_update_loop": 0.247949,
+      "word_frequency": 0.207822
     },
     "goja": {
-      "arithmetic_loop": 10.48,
-      "recursive_fib": 40.06,
-      "tail_recursive_sum": 6.86,
-      "spectral_norm": 37,
-      "binary_trees": 99.67,
-      "nbody": 2.71,
-      "fannkuch": 15.59,
-      "mandelbrot": 17.28,
-      "fasta": 0.23,
-      "pidigits": 0.19,
-      "knucleotide": 0.24,
-      "reverse_complement": 0.05,
-      "regex_redux": 0.11,
-      "map_update_loop": 0.99,
-      "word_frequency": 1.07
+      "arithmetic_loop": 11.703419,
+      "recursive_fib": 45.186586,
+      "tail_recursive_sum": 7.500737,
+      "spectral_norm": 40.321913,
+      "binary_trees": 158.015088,
+      "nbody": 2.967702,
+      "fannkuch": 17.687315,
+      "mandelbrot": 19.664765,
+      "fasta": 0.252092,
+      "pidigits": 0.225342,
+      "knucleotide": 0.252216,
+      "reverse_complement": 0.061248,
+      "regex_redux": 0.081594,
+      "map_update_loop": 1.114977,
+      "word_frequency": 0.998994
     },
     "letgo": {
-      "arithmetic_loop": 8.16,
-      "recursive_fib": 25.85,
-      "tail_recursive_sum": 4.98,
-      "spectral_norm": 27.46,
-      "binary_trees": 84.86,
-      "nbody": 1.66,
-      "fannkuch": 13.38,
-      "mandelbrot": 8.19,
-      "fasta": 0.15,
-      "pidigits": 0.14,
-      "knucleotide": 0.22,
-      "reverse_complement": 0.11,
-      "regex_redux": 0.07,
-      "map_update_loop": 1.79,
-      "word_frequency": 19.1
+      "arithmetic_loop": 9.466406,
+      "recursive_fib": 28.708244,
+      "tail_recursive_sum": 5.48603,
+      "spectral_norm": 31.285088,
+      "binary_trees": 100.998096,
+      "nbody": 1.914784,
+      "fannkuch": 15.53329,
+      "mandelbrot": 9.1201,
+      "fasta": 0.133422,
+      "pidigits": 0.303135,
+      "knucleotide": 0.53442,
+      "reverse_complement": 0.161988,
+      "regex_redux": 0.070673,
+      "map_update_loop": 3.498461,
+      "word_frequency": 23.736372
     }
   }
 }

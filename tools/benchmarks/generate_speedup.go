@@ -17,6 +17,7 @@ type benchValue struct {
 
 type benchSeries struct {
 	ID         string                `json:"id"`
+	Label      string                `json:"label"`
 	Benchmarks map[string]benchValue `json:"benchmarks"`
 }
 
@@ -53,11 +54,26 @@ var speedupOrder = []string{
 func main() {
 	history := readHistory("benchmarks/benchmark-history.json")
 	baseline := findSeries(history, "baseline-stable")
+	exclusions := history.Metadata.NonComparable
+	title := "Speedup vs Original Joker"
+	subtitle := fmt.Sprintf("Historical baseline → best-Joker %s (ms) · incompatible workloads excluded", history.Metadata.Updated)
+	for _, s := range history.Series {
+		if s.ID == "matched-release" {
+			baseline, exclusions = s, nil
+			title = "Time ratio vs " + s.Label
+			subtitle = fmt.Sprintf("Same host and workload, %s (ms) · log-scale bars · red is slower", history.Metadata.Updated)
+			break
+		}
+	}
 	current := findSeries(history, "current")
-	data := make([]Row, 0, len(speedupOrder))
-	for _, key := range speedupOrder {
+	order := speedupOrder
+	if baseline.ID == "matched-release" {
+		order = append(append([]string{}, order...), "tail_recursive_sum", "map_update_loop")
+	}
+	data := make([]Row, 0, len(order))
+	for _, key := range order {
 		skip := false
-		for _, excluded := range history.Metadata.NonComparable {
+		for _, excluded := range exclusions {
 			if key == excluded {
 				skip = true
 			}
@@ -99,19 +115,25 @@ svg{background:var(--bg);font-family:Inter,system-ui,sans-serif}
 .after{fill:var(--text);font-size:10px;font-weight:600}
 .delta{fill:var(--text);font-size:11px;font-weight:700}
 .bar-bg{fill:var(--bar1);rx:3}
-.bar-fg{fill:var(--bar2);rx:3}
+.bar-fg{fill:var(--bar2);rx:3}.bar-slower{fill:#e06464}
 .arrow{fill:var(--muted);font-size:10px}
 </style>
 `, w, h, w, h))
 
-	b.WriteString(`<text class="title" x="15" y="22">Speedup vs Original Joker</text>`)
-	b.WriteString(`<text class="subtitle" x="15" y="38">Historical baseline → best-Joker 2026-09-06 (ms) · incompatible pidigits excluded</text>`)
+	fmt.Fprintf(&b, `<text class="title" x="15" y="22">%s</text>`, title)
+	fmt.Fprintf(&b, `<text class="subtitle" x="15" y="38">%s</text>`, subtitle)
 
 	b.WriteString(fmt.Sprintf(`<text class="before" x="130" y="%d">Before</text>`, headerH-8))
 	b.WriteString(fmt.Sprintf(`<text class="before" x="195" y="%d">After</text>`, headerH-8))
 	b.WriteString(fmt.Sprintf(`<text class="before" x="380" y="%d">Speedup</text>`, headerH-8))
 
-	maxLog := math.Log10(900)
+	maxLog := 0.0
+	for _, d := range data {
+		maxLog = math.Max(maxLog, math.Abs(math.Log10(d.before/d.after)))
+	}
+	if maxLog == 0 {
+		maxLog = 1
+	}
 
 	for i, d := range data {
 		y := headerH + i*rowH
@@ -127,18 +149,22 @@ svg{background:var(--bg);font-family:Inter,system-ui,sans-serif}
 		barH := rowH - 20
 		b.WriteString(fmt.Sprintf(`<rect class="bar-bg" x="%d" y="%d" width="%d" height="%d"/>`, barX, barY, barMaxW, barH))
 
-		barW := int(math.Log10(speedup) / maxLog * float64(barMaxW))
+		barW := int(math.Abs(math.Log10(speedup)) / maxLog * float64(barMaxW))
 		if barW < 4 {
 			barW = 4
 		}
 		if barW > barMaxW {
 			barW = barMaxW
 		}
-		b.WriteString(fmt.Sprintf(`<rect class="bar-fg" x="%d" y="%d" width="%d" height="%d"/>`, barX, barY, barW, barH))
+		barClass := "bar-fg"
+		if speedup < 1 {
+			barClass += " bar-slower"
+		}
+		b.WriteString(fmt.Sprintf(`<rect class="%s" x="%d" y="%d" width="%d" height="%d"/>`, barClass, barX, barY, barW, barH))
 
 		deltaStr := fmt.Sprintf("%.0f×", speedup)
 		if speedup < 10 {
-			deltaStr = fmt.Sprintf("%.1f×", speedup)
+			deltaStr = fmt.Sprintf("%.2f×", speedup)
 		}
 		b.WriteString(fmt.Sprintf(`<text class="delta" x="%d" y="%d">%s</text>`, barX+barMaxW+10, y+rowH/2+4, deltaStr))
 	}
@@ -198,5 +224,5 @@ func fmtMs(v float64) string {
 	if v >= 1 {
 		return fmt.Sprintf("%.2fms", v)
 	}
-	return fmt.Sprintf("%.3fms", v)
+	return fmt.Sprintf("%.4gms", v)
 }

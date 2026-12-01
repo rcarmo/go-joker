@@ -13,7 +13,7 @@ def bench(name, fn, iterations=5):
         elapsed = time.perf_counter_ns() - start
         times.append(elapsed)
     avg_ms = sum(times) / len(times) / 1_000_000
-    print(f"{name:30s} {avg_ms:10.2f} ms/op  (result: {result})")
+    print(f"{name:30s} {avg_ms:13.6f} ms/op  (result: {result})")
 
 # --- Arithmetic loop (matches Joker benchmark) ---
 def arithmetic_loop():

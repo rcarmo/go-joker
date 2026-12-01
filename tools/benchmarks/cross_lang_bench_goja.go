@@ -133,6 +133,6 @@ func main() {
 			totalNs += elapsed
 		}
 		avgMs := float64(totalNs) / 5.0 / 1_000_000.0
-		fmt.Printf("%-30s %10.2f ms/op  (result: %v)\n", bm.label, avgMs, result)
+		fmt.Printf("%-30s %13.6f ms/op  (result: %v)\n", bm.label, avgMs, result)
 	}
 }

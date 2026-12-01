@@ -110,13 +110,7 @@ func format(v float64, ok bool) string {
 	if !ok {
 		return "-"
 	}
-	if v < 1 {
-		return fmt.Sprintf("%.3f", v)
-	}
-	if v < 10 {
-		return fmt.Sprintf("%.2f", v)
-	}
-	return fmt.Sprintf("%.1f", v)
+	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.9f", v), "0"), ".")
 }
 
 func main() {
@@ -207,17 +201,18 @@ func main() {
 			seen[k] = true
 		}
 	}
+	extras := len(keys)
 	for k := range keysMap {
 		if !seen[k] {
 			keys = append(keys, k)
 		}
 	}
-	sort.Strings(keys[len(preferred):])
+	sort.Strings(keys[extras:])
 
 	var b strings.Builder
 	b.WriteString("# Direct runtime comparison\n\n")
 	b.WriteString("Generated from `benchmark-history.json` (Joker) and cross-language runtime scripts. Values are ms/op; lower is better.\n\n")
-	b.WriteString("| Benchmark | Joker | Python | Bun/corecollections.Node | Goja | let-go | Winner |\n")
+	b.WriteString("| Benchmark | Joker | Python | Bun/Node | Goja | let-go | Winner |\n")
 	b.WriteString("|---|---:|---:|---:|---:|---:|---|\n")
 
 	for _, k := range keys {
@@ -240,7 +235,7 @@ func main() {
 		}
 		pick("Joker", jok, j)
 		pick("Python", pok, p)
-		pick("Bun/corecollections.Node", buok, bu)
+		pick("Bun/Node", buok, bu)
 		pick("Goja", gok, g)
 		pick("let-go", lok, l)
 
