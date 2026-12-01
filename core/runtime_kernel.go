@@ -7,6 +7,7 @@ package core
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -19368,12 +19369,30 @@ func ProcessReaderFromEval(reader *Reader, filename string) {
 	}
 }
 
+// Bundle the current pprint implementation: the legacy generated bootstrap
+// predates its OSC 8 support. Once regenerated, there is nothing to load here.
+//
+//go:embed data/pprint.joke
+var pprintSource string
+
+func loadCurrentPprint() {
+	ns := GLOBAL_ENV.FindNamespace(coretypes.MakeSymbol(STRINGS.Intern, "joker.pprint"))
+	if ns == nil || ns.Resolve("visible-width") != nil {
+		return
+	}
+	previous := GLOBAL_ENV.CurrentNamespace()
+	defer GLOBAL_ENV.SetCurrentNamespace(previous)
+	reader := NewReader(strings.NewReader(pprintSource), "<joker.pprint>")
+	corert.PanicOnErr(ProcessReader(reader, "", corereader.EvalPhase))
+}
+
 var haveSetCoreNamespaces bool
 
 func ProcessCoreData() {
 	// Let MaybeLazy() handle initialization.
 	if !haveSetCoreNamespaces {
 		setCoreNamespaces()
+		loadCurrentPprint()
 		haveSetCoreNamespaces = true
 	}
 }

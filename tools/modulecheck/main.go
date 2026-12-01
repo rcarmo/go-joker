@@ -127,7 +127,7 @@ func check(root string) error {
 	zw := zip.NewWriter(&archive)
 	for _, file := range strings.Split(string(files), "\x00") {
 		if !(strings.HasSuffix(file, ".go") || strings.HasSuffix(file, ".s") || strings.HasSuffix(file, ".h") ||
-			file == "go.mod" || file == "go.sum" || file == "LICENSE" ||
+			file == "go.mod" || file == "go.sum" || file == "LICENSE" || file == "core/data/pprint.joke" ||
 			strings.HasPrefix(file, "internal/notebook/assets/") || strings.HasPrefix(file, "cmd/joker/notebook_assets/")) {
 			continue
 		}
