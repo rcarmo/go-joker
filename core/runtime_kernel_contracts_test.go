@@ -6059,3 +6059,47 @@ func TestInstallRangeFastPreservesUserRebinding(t *testing.T) {
 		t.Fatal("restored original range was not canonical")
 	}
 }
+
+func TestReleaseEmptyListUsesRuntimeNil(t *testing.T) {
+	got := corecollections.EmptyList.First()
+	if got == nil || !got.Equals(NIL) {
+		t.Fatalf("empty-list first = %T, want Joker nil", got)
+	}
+}
+
+func TestReleaseMissingIfElseReturnsNil(t *testing.T) {
+	if got := evalTestScript(t, "(if false 1)"); !got.Equals(NIL) {
+		t.Fatalf("missing else returned %T (%s)", got, got.ToString(false))
+	}
+}
+
+func TestReleaseStrPreservesNestedCollectionReadability(t *testing.T) {
+	got := evalTestScript(t, `(str (sort {:name "Joe Black"}))`)
+	if got.ToString(false) != "([:name \"Joe Black\"])" {
+		t.Fatalf("str result = %q", got.ToString(false))
+	}
+}
+
+func TestReleaseCall1StabilizesLazyCapture(t *testing.T) {
+	got := evalTestScript(t, "(let [f (fn [x] (lazy-seq (list x))) a (f 1)] (f 2) (first a))")
+	requireInt(t, got, 1)
+}
+
+func TestReleaseInvalidArityDoesNotEnterIRDispatch(t *testing.T) {
+	expr := compileTestExpr(t, "(let [f (fn [x y] (+ x y))] (f 1 2 3))")
+	if _, err := TryEval(expr); err == nil {
+		t.Fatal("three-argument call to fixed-arity function did not fail")
+	}
+}
+
+func TestReleaseVectorConsSeqUsesReduceContract(t *testing.T) {
+	got := evalTestScript(t, "(reduce + 0 (cons 1 [2 3]))")
+	requireInt(t, got, 6)
+}
+
+func TestReleaseVectorConsSeqConcreteTypeImplementsReduce(t *testing.T) {
+	seq := corecollections.NewVectorFrom(coretypes.MakeInt(1)).Seq().Cons(coretypes.MakeInt(2))
+	if _, ok := seq.(coretypes.Reduce); !ok {
+		t.Fatalf("%T does not implement coretypes.Reduce", seq)
+	}
+}

@@ -1,6 +1,7 @@
 (ns joker.test.run-eval-tests
   (require [joker.test :refer [run-tests]]
-           [joker.os :as os]))
+           [joker.os :as os]
+           [joker.filepath :as filepath]))
 
 (let [res (os/exec "test" {:stdin *in* :args ["-t" "0"]})]
   (when (:success res)
@@ -75,8 +76,9 @@
                        (filter :dir?)
                        (map :name)
                        (remove #(joker.string/starts-with? % ".")))
-        pwd (get (joker.os/env) "PWD")
-        exe (str pwd "/joker")
+        env (joker.os/env)
+        pwd (get env "PWD")
+        exe (filepath/abs (or (get env "CLI_BIN") (str pwd "/joker")))
         failures (->> test-dirs
                       (remove #(run-forked-test exe % verbose?))
                       (count))]

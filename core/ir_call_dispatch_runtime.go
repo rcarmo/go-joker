@@ -13,6 +13,9 @@ import (
 // execution for compiled functions called from non-IR code paths.
 
 func irDispatchFnCall(fn *Fn, args []coretypes.Object) coretypes.Object {
+	if !fnAcceptsArity(fn, len(args)) {
+		return fn.Call(args)
+	}
 	// Only try IR dispatch for self-recursive fns (proven correct patterns)
 	// and fns with native helpers. Other fns may have subtle correctness
 	// differences between IR and tree-walker evaluation.

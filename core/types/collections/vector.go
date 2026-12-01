@@ -461,6 +461,12 @@ func (seq *VectorConsSeq) Hash() uint32             { return HashOrdered(seq) }
 func (seq *VectorConsSeq) First() coretypes.Object  { return seq.FirstValue }
 func (seq *VectorConsSeq) Rest() coretypes.Seq      { return seq.RestValue }
 func (seq *VectorConsSeq) IsEmpty() bool            { return false }
+func (seq *VectorConsSeq) Reduce(f coretypes.Callable) coretypes.Object {
+	return seqReduce(seq, f)
+}
+func (seq *VectorConsSeq) ReduceInit(f coretypes.Callable, init coretypes.Object) coretypes.Object {
+	return seqReduceInit(seq, f, init)
+}
 func (seq *VectorConsSeq) Count() int {
 	if counted, ok := seq.RestValue.(coretypes.Counted); ok {
 		return 1 + counted.Count()

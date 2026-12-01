@@ -5098,7 +5098,7 @@ func readConditional(reader *Reader) (coretypes.Object, bool) {
 	case corereader.ConditionalResultSpliceSeq:
 		return DeriveReadObject(v, readerConstruction.PersistentVectorFromSeq(s.Seq())), true
 	case corereader.ConditionalResultSpliceError:
-		readError(reader, "Spliced form in reader conditional must be coretypes.Seqable, got "+v.GetType().ToString(false))
+		readError(reader, "Spliced form in reader conditional must be Seqable, got "+v.GetType().ToString(false))
 		return readerConstruction.VectorFrom(nil), true
 	default:
 		return v, false
@@ -14199,6 +14199,7 @@ var NIL = corert.Nil{}
 
 func init() {
 	coretypes.RuntimeNil = NIL
+	corecollections.InitializeEmptyListRuntimeNil(NIL)
 	coretypes.RuntimeError = func(msg string) any { return RT.NewError(msg) }
 	coretypes.RuntimePanicArityMinMax = PanicArityMinMax
 	coretypes.RuntimePprintObject = corert.PprintObject
@@ -14298,10 +14299,14 @@ func (exInfo *ExInfo) Error() string {
 		prefix = pr.ToString(false)
 	}
 	_, msg := exInfo.Get(KEYWORDS.message)
+	filename := pos.FilenameOrUnknown()
+	if filename == "<unknown>" {
+		filename = "<file>"
+	}
 	if exInfo.rt.Callstack.Len() > 0 && !LINTER_MODE {
-		return fmt.Sprintf("%s:%d:%d: %s: %s\nStacktrace:\n%s", pos.FilenameOrUnknown(), pos.StartLine, pos.StartColumn, prefix, msg.(coretypes.String).S, runtimeStacktrace(exInfo.rt))
+		return fmt.Sprintf("%s:%d:%d: %s: %s\nStacktrace:\n%s", filename, pos.StartLine, pos.StartColumn, prefix, msg.(coretypes.String).S, runtimeStacktrace(exInfo.rt))
 	} else {
-		return fmt.Sprintf("%s:%d:%d: %s: %s", pos.FilenameOrUnknown(), pos.StartLine, pos.StartColumn, prefix, msg.(coretypes.String).S)
+		return fmt.Sprintf("%s:%d:%d: %s: %s", filename, pos.StartLine, pos.StartColumn, prefix, msg.(coretypes.String).S)
 	}
 }
 
@@ -14721,7 +14726,7 @@ func (fn *Fn) call1(a coretypes.Object) coretypes.Object {
 		}
 		return fn.callPooled1(a)
 	}
-	return fn.Call(args[:])
+	return fn.Call(coreir.StableArgs(args[:]))
 }
 
 func (fn *Fn) call2(a, b coretypes.Object) coretypes.Object {
@@ -14746,13 +14751,22 @@ func (fn *Fn) call2(a, b coretypes.Object) coretypes.Object {
 		}
 		return fn.callPooled2(a, b)
 	}
-	return fn.Call(args[:])
+	return fn.Call(coreir.StableArgs(args[:]))
+}
+
+func fnAcceptsArity(fn *Fn, nargs int) bool {
+	for _, arity := range fn.fnExpr.arities {
+		if len(arity.args) == nargs {
+			return true
+		}
+	}
+	return fn.fnExpr.variadic != nil && nargs >= len(fn.fnExpr.variadic.args)-1
 }
 
 func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 	defer traceFnCall(fn, len(args))()
 	// Fast path: native Go codegen for defn-originated pure-integer recursive fns
-	if fn.defVar != nil {
+	if fn.defVar != nil && fnAcceptsArity(fn, len(args)) {
 		if entry := tryNativeRecursive(fn); entry != nil {
 			if result := callNativeRecursive(entry, args); result != nil {
 				return result
@@ -17636,6 +17650,7 @@ var procSubtractEx = func(args []coretypes.Object) coretypes.Object {
 }
 
 var procDivide = func(args []coretypes.Object) coretypes.Object {
+	runtimeCheckArity(args, 2, 2)
 	x := coretypes.EnsureArgIsNumber(args, 0)
 	y := coretypes.EnsureArgIsNumber(args, 1)
 	ops := coretypes.GetOps(x).Combine(coretypes.GetOps(y))
@@ -17643,6 +17658,7 @@ var procDivide = func(args []coretypes.Object) coretypes.Object {
 }
 
 var procQuot = func(args []coretypes.Object) coretypes.Object {
+	runtimeCheckArity(args, 2, 2)
 	x := coretypes.EnsureArgIsNumber(args, 0)
 	y := coretypes.EnsureArgIsNumber(args, 1)
 	ops := coretypes.GetOps(x).Combine(coretypes.GetOps(y))
@@ -17650,6 +17666,7 @@ var procQuot = func(args []coretypes.Object) coretypes.Object {
 }
 
 var procRem = func(args []coretypes.Object) coretypes.Object {
+	runtimeCheckArity(args, 2, 2)
 	switch x := args[0].(type) {
 	case coretypes.Int:
 		if y, ok := args[1].(coretypes.Int); ok {
@@ -18112,14 +18129,18 @@ var procHashSet = func(args []coretypes.Object) coretypes.Object {
 	return res
 }
 
+func stringForStr(obj coretypes.Object) string {
+	t := obj.GetType()
+	// TODO: this is a hack. Rethink escape parameter in ToString
+	escaped := (t == TYPE.String) || (t == TYPE.Char) || (t == TYPE.Regex)
+	return obj.ToString(!escaped)
+}
+
 func str(args ...coretypes.Object) string {
 	var buffer bytes.Buffer
 	for _, obj := range args {
 		if !obj.Equals(NIL) {
-			t := obj.GetType()
-			// TODO: this is a hack. Rethink escape parameter in ToString
-			escaped := (t == TYPE.String) || (t == TYPE.Char) || (t == TYPE.Regex)
-			buffer.WriteString(obj.ToString(!escaped))
+			buffer.WriteString(stringForStr(obj))
 		}
 	}
 	return buffer.String()
@@ -18143,12 +18164,12 @@ var procStr = func(args []coretypes.Object) coretypes.Object {
 			if b.Equals(NIL) {
 				return coretypes.String{S: ""}
 			}
-			return coretypes.String{S: b.ToString(false)}
+			return coretypes.String{S: stringForStr(b)}
 		}
 		if b.Equals(NIL) {
-			return coretypes.String{S: a.ToString(false)}
+			return coretypes.String{S: stringForStr(a)}
 		}
-		return coretypes.String{S: a.ToString(false) + b.ToString(false)}
+		return coretypes.String{S: stringForStr(a) + stringForStr(b)}
 	}
 	// 1-arg str
 	if len(args) == 1 {
@@ -18159,7 +18180,7 @@ var procStr = func(args []coretypes.Object) coretypes.Object {
 		if s, ok := a.(coretypes.String); ok {
 			return s
 		}
-		return coretypes.String{S: a.ToString(false)}
+		return coretypes.String{S: stringForStr(a)}
 	}
 	return coretypes.String{S: str(args...)}
 }

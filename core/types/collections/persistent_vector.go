@@ -333,6 +333,12 @@ func (seq *PersistentVectorConsSeq) Hash() uint32             { return HashOrder
 func (seq *PersistentVectorConsSeq) First() coretypes.Object  { return seq.first }
 func (seq *PersistentVectorConsSeq) Rest() coretypes.Seq      { return seq.rest }
 func (seq *PersistentVectorConsSeq) IsEmpty() bool            { return false }
+func (seq *PersistentVectorConsSeq) Reduce(f coretypes.Callable) coretypes.Object {
+	return seqReduce(seq, f)
+}
+func (seq *PersistentVectorConsSeq) ReduceInit(f coretypes.Callable, init coretypes.Object) coretypes.Object {
+	return seqReduceInit(seq, f, init)
+}
 func (seq *PersistentVectorConsSeq) Cons(obj coretypes.Object) coretypes.Seq {
 	return &PersistentVectorConsSeq{first: obj, rest: seq}
 }

@@ -144,6 +144,12 @@ func (list *List) SequentialMarker() {}
 
 var EmptyList = &List{FirstValue: coretypes.RuntimeNil, Node: NewEmptyListNode[coretypes.Object](coretypes.RuntimeNil)}
 
+func InitializeEmptyListRuntimeNil(nilObject coretypes.Object) {
+	EmptyList.FirstValue = nilObject
+	EmptyList.Node = NewEmptyListNode[coretypes.Object](nilObject)
+	EmptyList.RestValue = EmptyList
+}
+
 func init() {
 	EmptyList.RestValue = EmptyList
 }
