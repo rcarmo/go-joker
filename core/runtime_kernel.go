@@ -2341,9 +2341,10 @@ type (
 	}
 	FnArityExpr struct {
 		coretypes.Position
-		args       []coretypes.Symbol
-		body       []Expr
-		taggedType *coretypes.Type
+		args              []coretypes.Symbol
+		parameterBindings []*Binding
+		body              []Expr
+		taggedType        *coretypes.Type
 	}
 	FnExpr struct {
 		coretypes.Position
@@ -2351,6 +2352,7 @@ type (
 		variadic         *FnArityExpr
 		self             coretypes.Symbol
 		selfBinding      *Binding
+		letfnOwner       *Binding // private execution-lane owner; never an ordinary IR self binding
 		traceName        string
 		tailRewritten    bool
 		framePoolSafeTag atomic.Uint32 // 0 unknown, 1 safe, 2 escaping
@@ -3163,6 +3165,10 @@ func addArity(fn *FnExpr, sig coretypes.Seq, ctx *ParseContext) {
 	args, isVariadic := parseParams(params)
 	ctx.PushLocalFrame(args)
 	defer ctx.PopLocalFrame()
+	parameterBindings := make([]*Binding, len(args))
+	for i, arg := range args {
+		parameterBindings[i] = ctx.localBindings.GetBinding(arg)
+	}
 	ctx.PushLoopBindings(args)
 	defer ctx.PopLoopBindings()
 
@@ -3171,10 +3177,11 @@ func addArity(fn *FnExpr, sig coretypes.Seq, ctx *ParseContext) {
 	defer func() { ctx.noRecurAllowed = noRecurAllowed }()
 
 	arity := FnArityExpr{
-		Position:   GetPosition(sig),
-		args:       args,
-		body:       parseBody(body, ctx),
-		taggedType: getTaggedType(params.(coretypes.Meta)),
+		Position:          GetPosition(sig),
+		args:              args,
+		parameterBindings: parameterBindings,
+		body:              parseBody(body, ctx),
+		taggedType:        getTaggedType(params.(coretypes.Meta)),
 	}
 	if isVariadic {
 		if fn.variadic != nil {
@@ -3456,6 +3463,9 @@ func parseLetLoop(obj coretypes.Object, formName string, ctx *ParseContext) *Let
 					bind.value = res.values[i]
 					// Rewrite tail-self-calls to recur
 					if fnExpr, ok := res.values[i].(*FnExpr); ok {
+						if fnExpr.selfBinding == nil || fnExpr.selfBinding.name.Equals(bind.name) {
+							fnExpr.letfnOwner = bind
+						}
 						if fnExpr.traceName == "" {
 							fnExpr.traceName = res.names[i].ToString(false)
 						}
@@ -14535,7 +14545,154 @@ func (fn *Fn) callPooled2(a, b coretypes.Object) coretypes.Object {
 	return fn.callPooled(fn.fnExpr.arities[0], frame)
 }
 
+func letfnOwnerKey(fn *Fn) (bindingKey, bool) {
+	owner := fn.fnExpr.letfnOwner
+	if owner == nil || fn.fnExpr.tailRewritten ||
+		len(fn.fnExpr.arities) != 1 || fn.fnExpr.variadic != nil {
+		return bindingKey{}, false
+	}
+	self := owner
+	if fn.fnExpr.selfBinding != nil {
+		if !fn.fnExpr.selfBinding.name.Equals(owner.name) {
+			return bindingKey{}, false
+		}
+		self = fn.fnExpr.selfBinding
+	}
+	return bindingKey{frame: self.frame, index: self.index}, true
+}
+
+func letfnIntSelfASTSafe(expr Expr, owner bindingKey, params map[*Binding]int, nargs int) bool {
+	switch e := expr.(type) {
+	case *BindingExpr:
+		_, ok := params[e.binding]
+		return ok
+	case *LiteralExpr:
+		_, ok := e.obj.(coretypes.Int)
+		return ok
+	case *IfExpr:
+		return letfnIntSelfASTSafe(e.cond, owner, params, nargs) &&
+			letfnIntSelfASTSafe(e.positive, owner, params, nargs) &&
+			letfnIntSelfASTSafe(e.negative, owner, params, nargs)
+	case *CallExpr:
+		if bind, ok := e.callable.(*BindingExpr); ok {
+			key := bindingKey{frame: bind.binding.frame, index: bind.binding.index}
+			if key != owner || len(e.args) != nargs {
+				return false
+			}
+		} else if vref, ok := e.callable.(*VarRefExpr); ok {
+			vr := vref.vr
+			if !canonicalCoreVar(vr, "+") && !canonicalCoreVar(vr, "-") && !canonicalCoreVar(vr, "<") {
+				return false
+			}
+		} else {
+			return false
+		}
+		for _, arg := range e.args {
+			if !letfnIntSelfASTSafe(arg, owner, params, nargs) {
+				return false
+			}
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// compilePrivateLetfnIntSelf compiles only the exact anonymous letfn-owned
+// fixed-arity recursive lane. It deliberately bypasses irFnCache and never
+// changes the ordinary function compiler's self-binding classification.
+func compilePrivateLetfnIntSelf(fn *Fn) *IRProgram {
+	owner, ok := letfnOwnerKey(fn)
+	if !ok || !nativeCoreBindingsUnchanged() {
+		return nil
+	}
+	arity := fn.fnExpr.arities[0]
+	if len(arity.args) < 1 || len(arity.args) > 2 || len(arity.body) != 1 {
+		return nil
+	}
+	if len(arity.parameterBindings) != len(arity.args) {
+		return nil
+	}
+	params := make(map[*Binding]int, len(arity.parameterBindings))
+	paramFrame := -1
+	for i, binding := range arity.parameterBindings {
+		if binding == nil || binding.index != i || binding.frame < 0 {
+			return nil
+		}
+		if paramFrame < 0 {
+			paramFrame = binding.frame
+		}
+		if binding.frame != paramFrame {
+			return nil
+		}
+		params[binding] = i
+	}
+	if !letfnIntSelfASTSafe(arity.body[0], owner, params, len(arity.args)) {
+		return nil
+	}
+
+	c := &irCompiler{bindingMap: make(map[bindingKey]int), loopFrame: paramFrame}
+	c.numSlots = len(arity.args)
+	for i := range arity.args {
+		c.bindingMap[bindingKey{frame: paramFrame, index: i}] = i
+	}
+	c.selfBinding = &owner
+	c.selfNArgs = len(arity.args)
+	c.hasSelf = true
+	if !c.compileExpr(arity.body[0], true) || len(c.code) == 0 || len(c.captureKeys) != 0 {
+		return nil
+	}
+	if c.code[len(c.code)-1] != irReturn {
+		c.emit(irReturn)
+	}
+	prog := (&IRProgram{
+		code:                 c.code,
+		constants:            c.constants,
+		numSlots:             c.numSlots,
+		capturesPreinstalled: true,
+		hasSelf:              true,
+		fnExprs:              c.fnExprs,
+		traceName:            fn.fnExpr.traceName,
+	}).refreshModel()
+	if len(prog.captureKeys) != 0 {
+		return nil
+	}
+	a := AnalyzeIRProgram(prog)
+	if !a.HasSelfCall || a.HasCallSlot || a.NumCaptures != 0 {
+		return nil
+	}
+	return prog
+}
+
+func executePrivateLetfnIntSelf(fn *Fn, args []coretypes.Object) (coretypes.Object, bool) {
+	if fn.fnExpr.letfnOwner == nil || len(fn.fnExpr.arities) != 1 || len(fn.fnExpr.arities[0].args) != len(args) {
+		return nil, false
+	}
+	for _, arg := range args {
+		if _, ok := arg.(coretypes.Int); !ok {
+			return nil, false
+		}
+	}
+	prog := compilePrivateLetfnIntSelf(fn)
+	if prog == nil {
+		return nil, false
+	}
+	result := irExecTyped(prog, args)
+	if result == nil {
+		result = irExec(prog, args)
+	}
+	return result, true
+}
+
 func (fn *Fn) call1(a coretypes.Object) coretypes.Object {
+	var args [1]coretypes.Object
+	args[0] = a
+	if result, ok := executePrivateLetfnIntSelf(fn, args[:]); ok {
+		if result == nil {
+			return fn.Call(args[:])
+		}
+		return result
+	}
 	if fn.fnExpr.framePoolSafe() && len(fn.fnExpr.arities[0].args) == 1 {
 		defer traceFnCall(fn, 1)()
 		if fn.defVar != nil {
@@ -14549,12 +14706,18 @@ func (fn *Fn) call1(a coretypes.Object) coretypes.Object {
 		}
 		return fn.callPooled1(a)
 	}
-	var args [1]coretypes.Object
-	args[0] = a
 	return fn.Call(args[:])
 }
 
 func (fn *Fn) call2(a, b coretypes.Object) coretypes.Object {
+	var args [2]coretypes.Object
+	args[0], args[1] = a, b
+	if result, ok := executePrivateLetfnIntSelf(fn, args[:]); ok {
+		if result == nil {
+			return fn.Call(args[:])
+		}
+		return result
+	}
 	if fn.fnExpr.framePoolSafe() && len(fn.fnExpr.arities[0].args) == 2 {
 		defer traceFnCall(fn, 2)()
 		if fn.defVar != nil {
@@ -14568,9 +14731,6 @@ func (fn *Fn) call2(a, b coretypes.Object) coretypes.Object {
 		}
 		return fn.callPooled2(a, b)
 	}
-	var args [2]coretypes.Object
-	args[0] = a
-	args[1] = b
 	return fn.Call(args[:])
 }
 

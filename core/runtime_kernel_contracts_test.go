@@ -4977,6 +4977,62 @@ func TestLetfnNestedInLoopRejectsIRLowering(t *testing.T) {
 	requireInt(t, Eval(expr, nil), 2)
 }
 
+func TestPrivateLetfnIntIRKeepsGenericCompilerUnchanged(t *testing.T) {
+	letfn := compileTestExpr(t, `(letfn [(even-fn [n] (if (= n 0) true (odd-fn (dec n))))
+        (odd-fn [n] (if (= n 0) false (even-fn (dec n))))]
+  even-fn)`).(*LetExpr)
+	even := Eval(letfn.values[0], &LocalEnv{}).(*Fn)
+	if compilePrivateLetfnIntSelf(even) != nil {
+		t.Fatal("mutual letfn target entered private self-recursive lane")
+	}
+	ordinary := irCompileFn(even)
+	if ordinary != nil && strings.Contains(IrDisassemble(ordinary), "irCallSelf") {
+		t.Fatal("ordinary mutual-letfn call was retargeted to irCallSelf")
+	}
+
+	capturedUnused := evalTestScript(t, `(let [limit -2]
+  (letfn [(f [ignored] (if (< limit 2) limit (+ (f 0) 1)))]
+    (f 5)))`)
+	requireInt(t, capturedUnused, -2)
+	capturedFn := compileTestExpr(t, `(let [limit -2]
+  (letfn [(f [ignored] (if (< limit 2) limit (+ (f 0) 1)))] f))`).(*LetExpr)
+	capturedLetfn := capturedFn.body[0].(*LetExpr)
+	captured := Eval(capturedLetfn.values[0], &LocalEnv{}).(*Fn)
+	if compilePrivateLetfnIntSelf(captured) != nil {
+		t.Fatal("captured binding with the same numeric index as the unused parameter entered private lane")
+	}
+
+	shadowed := evalTestScript(t, `(letfn [(f [x]
+    (let [x -2]
+      (if (< x 2) x (+ (f 0) 1))))]
+  (f 5))`)
+	requireInt(t, shadowed, -2)
+	shadowFn := compileTestExpr(t, `(letfn [(f [x]
+    (let [x -2]
+      (if (< x 2) x (+ (f 0) 1))))] f)`).(*LetExpr)
+	shadowCompiled := Eval(shadowFn.values[0], &LocalEnv{}).(*Fn)
+	if compilePrivateLetfnIntSelf(shadowCompiled) != nil {
+		t.Fatal("shadowed parameter binding entered private lane")
+	}
+
+	loop := compileTestExpr(t, `(loop [i 0]
+  (letfn [(f [n] (if (< n 2) n (+ (f (- n 1)) (f (- n 2)))))]
+    (if (= i 1) (f 10) (recur (inc i)))))`).(*LoopExpr)
+	prog := irCompile(loop)
+	if prog != nil && len(prog.code) > 0 {
+		t.Fatalf("ordinary loop IR unexpectedly changed: %s", IrDisassemble(prog))
+	}
+
+	wrongArity := compileTestExpr(t, `(letfn [(f [n] (if (< n 2) n (+ (f (- n 1)) (f (- n 2)))))]
+  (f 10 20))`)
+	defer func() {
+		if recover() == nil {
+			t.Fatal("wrong-arity letfn call did not panic")
+		}
+	}()
+	Eval(wrongArity, nil)
+}
+
 func TestLetfnRejectsDirectRecur(t *testing.T) {
 	reader := NewReader(strings.NewReader(`(letfn [(f [x] x)] (recur 1))`), "<test>")
 	obj, err := TryRead(reader)
