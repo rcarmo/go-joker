@@ -25,12 +25,16 @@ func (v *MapSet) WithMeta(meta coretypes.Map) coretypes.Object {
 	return &res
 }
 
+func normalizedSetMap(m coretypes.Map) coretypes.Map {
+	return EnsureSetMap(m, func() coretypes.Map { return EmptyArrayMap() })
+}
+
 func (set *MapSet) Disjoin(key coretypes.Object) coretypes.Set {
-	return &MapSet{InfoHolder: set.InfoHolder, MetaHolder: set.MetaHolder, M: set.M.Without(key)}
+	return &MapSet{InfoHolder: set.InfoHolder, MetaHolder: set.MetaHolder, M: normalizedSetMap(set.M).Without(key)}
 }
 
 func (set *MapSet) ensureMap() coretypes.Map {
-	set.M = EnsureSetMap(set.M, func() coretypes.Map { return EmptyArrayMap() })
+	set.M = normalizedSetMap(set.M)
 	return set.M
 }
 
@@ -51,7 +55,7 @@ func (set *MapSet) Add(obj coretypes.Object) bool {
 }
 
 func (set *MapSet) Conj(obj coretypes.Object) coretypes.Conjable {
-	return &MapSet{InfoHolder: set.InfoHolder, MetaHolder: set.MetaHolder, M: set.ensureMap().Assoc(obj, coretypes.Boolean{B: true}).(coretypes.Map)}
+	return &MapSet{InfoHolder: set.InfoHolder, MetaHolder: set.MetaHolder, M: normalizedSetMap(set.M).Assoc(obj, coretypes.Boolean{B: true}).(coretypes.Map)}
 }
 
 func EmptySet() *MapSet {
@@ -60,7 +64,7 @@ func EmptySet() *MapSet {
 
 func (set *MapSet) ToString(escape bool) string {
 	return FormatDelimited("#{", "}", " ", func(yield func(string) bool) {
-		for iter := NewSeqIterator(set.M.Keys()); iter.HasNext(); {
+		for iter := NewSeqIterator(set.Seq()); iter.HasNext(); {
 			if !yield(iter.Next().ToString(escape)) {
 				return
 			}
@@ -71,7 +75,7 @@ func (set *MapSet) ToString(escape bool) string {
 func (set *MapSet) Equals(other interface{}) bool {
 	switch otherSet := other.(type) {
 	case *MapSet:
-		return set.M.Equals(otherSet.M)
+		return normalizedSetMap(set.M).Equals(normalizedSetMap(otherSet.M))
 	default:
 		return false
 	}
@@ -119,9 +123,9 @@ func NewSetFromSeq(s coretypes.Seq) *MapSet {
 }
 
 func (set *MapSet) Pprint(w io.Writer, indent int) int {
-	return SetPprint(set.M.Keys(), w, indent, coretypes.RuntimePprintObject, coretypes.RuntimeWriteIndent)
+	return SetPprint(set.Seq(), w, indent, coretypes.RuntimePprintObject, coretypes.RuntimeWriteIndent)
 }
 
 func (set *MapSet) Format(w io.Writer, indent int) int {
-	return SetFormat(set.M.Keys(), w, indent, coretypes.RuntimeFormatObject, coretypes.RuntimeMaybeNewLine, coretypes.RuntimeIsComment, coretypes.RuntimeWriteIndent)
+	return SetFormat(set.Seq(), w, indent, coretypes.RuntimeFormatObject, coretypes.RuntimeMaybeNewLine, coretypes.RuntimeIsComment, coretypes.RuntimeWriteIndent)
 }
