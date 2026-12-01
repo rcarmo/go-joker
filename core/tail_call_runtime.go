@@ -48,19 +48,16 @@ func evalBodyTCO(body []Expr, env *LocalEnv, self *Fn) coretypes.Object {
 	return evalTailExpr(body[len(body)-1], env, self)
 }
 
-// evalLoopTCO is like evalLoop but with TCO awareness.
+// evalLoopTCO handles explicit recur within the current frame. The caller
+// handles a TailCall separately, creating a new frame as a call would.
 func evalLoopTCO(body []Expr, env *LocalEnv, self *Fn) coretypes.Object {
-	var res coretypes.Object = NIL
-loop:
-	for _, expr := range body {
-		res = Eval(expr, env)
-	}
-	switch res := res.(type) {
-	default:
-		return res
-	case coretypes.RecurBindings:
-		env.bindings = res
-		goto loop
+	for {
+		res := evalBodyTCO(body, env, self)
+		bindings, ok := res.(coretypes.RecurBindings)
+		if !ok {
+			return res
+		}
+		env.bindings = bindings
 	}
 }
 
@@ -76,7 +73,7 @@ func evalTailExpr(expr Expr, env *LocalEnv, self *Fn) coretypes.Object {
 	case *CallExpr:
 		// Check if this is a self-call
 		callable := Eval(e.callable, env)
-		if fn, ok := callable.(*Fn); ok && fn == self {
+		if fn, ok := callable.(*Fn); ok && fn == self && len(e.args) == len(self.fnExpr.arities[0].args) {
 			// This is a tail self-call — return TailCall marker
 			args := evalSeq(e.args, env)
 			return &TailCall{fn: fn, args: args}

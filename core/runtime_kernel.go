@@ -14899,7 +14899,7 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 					if fn.env != nil {
 						childEnv.frame = fn.env.frame + 1
 					}
-					result := evalBodyTCO(arity.body, &childEnv, fn)
+					result := evalLoopTCO(arity.body, &childEnv, fn)
 					if tc, ok := result.(*TailCall); ok && tc.fn == fn {
 						args = tc.args
 						continue

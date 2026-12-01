@@ -1526,6 +1526,16 @@ func requireInt(tb testing.TB, obj coretypes.Object, want int) {
 	}
 }
 
+func TestNamedFnHandlesExplicitRecur(t *testing.T) {
+	requireInt(t, evalTestScript(t, `(last [1 2 3])`), 3)
+	// The variadic arity prevents parse-time rewriting. The fixed arity
+	// first uses explicit recur, then a tail call to a different arity.
+	requireInt(t, evalTestScript(t, `((fn walk
+	  ([xs] (if (next xs) (recur (next xs)) (walk (first xs) 1)))
+	  ([x a & more] (+ x a)))
+	  [1 2 3])`), 4)
+}
+
 func TestIntRangeFastReduceContracts(t *testing.T) {
 	requireInt(t, evalTestScript(t, `(reduce + 0 (range 1 11))`), 55)
 	requireInt(t, evalTestScript(t, `(reduce max (range 10 0 -2))`), 10)
