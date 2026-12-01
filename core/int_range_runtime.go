@@ -202,6 +202,23 @@ func (r *IntRange) reduceInitFast(f coretypes.Callable, init coretypes.Object) (
 	name := hotReducerKindName(kind)
 	if initial, ok := init.(coretypes.Int); ok {
 		acc := initial.I
+		if r.step == 1 && kind == hotReducerAdd {
+			for i := r.start; i < r.end; i++ {
+				next := acc + i
+				if (i > 0 && next < acc) || (i < 0 && next > acc) {
+					promoted := coretypes.Object(coretypes.IntOps{}.Add(coretypes.Int{I: acc}, coretypes.Int{I: i}))
+					for j := i + 1; j < r.end; j++ {
+						promoted = call2(f, promoted, coretypes.Int{I: j})
+						if corert.IsReduced(promoted) {
+							return corert.DerefReduced(promoted), true
+						}
+					}
+					return promoted, true
+				}
+				acc = next
+			}
+			return coretypes.Int{I: acc}, true
+		}
 		for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
 			if next, ok := checkedReducerInt(kind, acc, i); ok {
 				acc = next
