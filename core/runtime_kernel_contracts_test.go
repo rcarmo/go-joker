@@ -5227,3 +5227,95 @@ func TestRuntimeAuditCachedNativePrimitiveRebinding(t *testing.T) {
 	v.Value = Proc{Name: "audit-add", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.Int{I: 71} }}
 	requireInt(t, evalTestScript(t, `(audit-native 3)`), 71)
 }
+
+func TestAuditTypedInlinePromotionPreservesObjectResults(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		operation string
+		input     int
+		want      func() *big.Int
+	}{
+		{
+			name:      "add",
+			operation: "(+ x (joker.core/bit-and__ 1 1))",
+			input:     coretypes.MaxInt,
+			want:      func() *big.Int { return new(big.Int).Add(big.NewInt(int64(coretypes.MaxInt)), big.NewInt(1)) },
+		},
+		{
+			name:      "subtract",
+			operation: "(- x (joker.core/bit-or__ 1 0))",
+			input:     coretypes.MinInt,
+			want:      func() *big.Int { return new(big.Int).Sub(big.NewInt(int64(coretypes.MinInt)), big.NewInt(1)) },
+		},
+		{
+			name:      "multiply",
+			operation: "(* x (joker.core/bit-or__ 2 0))",
+			input:     coretypes.MaxInt,
+			want:      func() *big.Int { return new(big.Int).Mul(big.NewInt(int64(coretypes.MaxInt)), big.NewInt(2)) },
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			let := compileTestExpr(t, fmt.Sprintf(`(let [helper (fn [x] %s)] (loop [i 0 x %d] (if (< i 1) (recur (inc i) (helper x)) x)))`, tc.operation, tc.input)).(*LetExpr)
+			helperEnv := &LocalEnv{}
+			helper, ok := Eval(let.values[0], helperEnv).(*Fn)
+			if !ok {
+				t.Fatal("helper expression did not evaluate to *Fn")
+			}
+			helperEnv.bindings = []coretypes.Object{helper}
+			helperProg := irCompileFn(helper)
+			if helperProg == nil {
+				t.Fatal("helper did not compile to IR")
+			}
+			helperAnalysis := AnalyzeIRProgram(helperProg)
+			if !irTypedEligible(helperAnalysis) || helperAnalysis.UsesCollection || helperAnalysis.UsesString || helperAnalysis.HasCallSlot {
+				t.Fatalf("helper is not eligible for inline typed execution: %#v", helperAnalysis)
+			}
+			if runtimeExec.HasNativeHelper(helperProg) {
+				t.Fatal("helper unexpectedly uses native float helper instead of inline typed execution")
+			}
+
+			loop := let.body[0].(*LoopExpr)
+			loopProg := irGetCached(loop)
+			if loopProg == nil {
+				t.Fatal("outer loop did not compile to IR")
+			}
+			loopAnalysis := AnalyzeIRProgram(loopProg)
+			if !irTypedEligible(loopAnalysis) {
+				t.Fatalf("outer loop is not typed-IR eligible: %#v", loopAnalysis)
+			}
+			loopArgs := []coretypes.Object{coretypes.MakeInt(0), coretypes.MakeInt(tc.input)}
+			args := append(append([]coretypes.Object(nil), loopArgs...), helper)
+			want := tc.want()
+
+			results := map[string]func() coretypes.Object{
+				"tree-walker": func() coretypes.Object {
+					return evalLoop(loop.body, &LocalEnv{bindings: append([]coretypes.Object(nil), loopArgs...), parent: helperEnv, frame: 1})
+				},
+				"boxed-ir": func() coretypes.Object {
+					return irExec(loopProg, append([]coretypes.Object(nil), args...))
+				},
+				"typed-ir": func() coretypes.Object {
+					return irExecTyped(loopProg, append([]coretypes.Object(nil), args...))
+				},
+				"inline-typed-ir": func() coretypes.Object {
+					slots := make([]irValue, runtimeExec.ProgramNumSlots(helperProg))
+					slots[0] = objectToIRValue(coretypes.MakeInt(tc.input))
+					return irExecTypedInline(helperProg, slots).object()
+				},
+			}
+			for _, tier := range []string{"tree-walker", "boxed-ir", "typed-ir", "inline-typed-ir"} {
+				got := results[tier]()
+				promoted, ok := got.(*coretypes.BigInt)
+				if !ok {
+					t.Fatalf("%s result = %T %v, want *BigInt %s", tier, got, got, want)
+				}
+				if promoted.B.Cmp(want) != 0 {
+					t.Fatalf("%s result = %s, want %s", tier, promoted.B, want)
+				}
+			}
+			if helperProg.typedFailed.Load() {
+				t.Fatal("successful promoted inline result deoptimized the helper")
+			}
+		})
+	}
+}

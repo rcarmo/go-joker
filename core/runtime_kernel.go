@@ -11912,7 +11912,7 @@ func irExecTyped(prog *IRProgram, initSlots []coretypes.Object) coretypes.Object
 							}
 							// Execute inline with typed slots
 							subResult := irExecTypedInline(fnProg, subSlots)
-							if subResult.tag != 0 || subResult.i != 0 || subResult.f != 0 {
+							if !subResult.isZeroFailure() {
 								stack = append(stack, subResult)
 								continue
 							}
@@ -12980,6 +12980,10 @@ type irValue struct {
 	i   int            // int value, bool (0/1), rune, rune count for strings
 	f   float64        // double value, or ASCII flag (nonzero = ASCII) for strings
 	p   unsafe.Pointer // -> string | []byte | map[string]int | []int | coretypes.Object
+}
+
+func (v irValue) isZeroFailure() bool {
+	return v.tag == irValObject && v.i == 0 && v.f == 0 && v.p == nil
 }
 
 func irTypedEligible(a coreirx.Analysis) bool {
