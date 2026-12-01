@@ -10,6 +10,15 @@
   [url label]
   (str "\u001b]8;;" url "\u001b\\" label "\u001b]8;;\u001b\\"))
 
+(deftest print-table-preserves-column-and-row-order
+  (is (= (str "\n"
+              "| :b |  :a |\n"
+              "|----+-----|\n"
+              "| 22 | 111 |\n"
+              "|  4 |   3 |\n")
+         (with-out-str
+           (print-table [:b :a] [{:a 111 :b 22} {:a 3 :b 4}])))))
+
 (deftest print-table-with-osc8-bel-hyperlink
   (let [link (osc8-bel "https://example.com" "X")]
     (is (= (str "\n"

@@ -32,18 +32,17 @@
        (let [widths (map
                      (fn [k]
                        (apply max (visible-width (str k))
-                              (map #(visible-width (str (get % k))) rows)))
+                              (map (fn [row] (visible-width (get row k))) rows)))
                      ks)
-             spacers (map #(apply str (repeat % "-")) widths)
+             spacers (map (fn [width] (apply str (repeat width "-"))) widths)
              fmt-row (fn [leader divider trailer row]
                        (str leader
                             (apply str (interpose divider
-                                                  (for [[col width] (map vector (map #(get row %) ks) widths)]
-                                                    (pad-cell width col))))
+                                                  (map (fn [k width] (pad-cell width (get row k)))
+                                                       ks widths)))
                             trailer))]
          (println)
          (println (fmt-row "| " " | " " |" (zipmap ks ks)))
          (println (fmt-row "|-" "-+-" "-|" (zipmap ks spacers)))
-         (doseq [row rows]
-           (println (fmt-row "| " " | " " |" row))))))
+         (run! (fn [row] (println (fmt-row "| " " | " " |" row))) rows))))
   ([rows] (print-table (keys (first rows)) rows)))
