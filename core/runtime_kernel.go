@@ -161,7 +161,7 @@ func Eval(expr Expr, env *LocalEnv) coretypes.Object {
 				full := make([]coretypes.Object, prog.numSlots)
 				copy(full, initSlots)
 				for i, key := range prog.captureKeys {
-					slot := len(initSlots) + i
+					slot := prog.captureSlotIdxs[i]
 					e := env
 					for e != nil && e.frame > key.frame {
 						e = e.parent
@@ -171,6 +171,12 @@ func Eval(expr Expr, env *LocalEnv) coretypes.Object {
 					}
 				}
 				initSlots = full
+			}
+			// Captured loops with mutable values may need to call unsupported
+			// procs after IR converts a slot to a transient. Stay on the tree
+			// walker rather than expose that transient through fallback.
+			if len(prog.captureKeys) > 0 && runtimeExec.HasMutableSlotCandidate(initSlots) {
+				return evalLoop(expr.body, &childEnv)
 			}
 			if runtimeExec.CanTryMemNth(prog) && wasmMemNthStaticEligible(prog) {
 				if result := wasmMemNthCompileAndExec(prog, initSlots); result != nil {
@@ -866,7 +872,7 @@ func (expr *LoopExpr) Eval(env *LocalEnv) coretypes.Object {
 			full := make([]coretypes.Object, prog.numSlots)
 			copy(full, initSlots)
 			for i, key := range prog.captureKeys {
-				slot := len(initSlots) + i
+				slot := prog.captureSlotIdxs[i]
 				e := env
 				for e != nil && e.frame > key.frame {
 					e = e.parent
@@ -876,6 +882,9 @@ func (expr *LoopExpr) Eval(env *LocalEnv) coretypes.Object {
 				}
 			}
 			initSlots = full
+		}
+		if len(prog.captureKeys) > 0 && runtimeExec.HasMutableSlotCandidate(initSlots) {
+			return evalLoop(expr.body, &childEnv)
 		}
 		if corert.IRTypedEnabled() && runtimeExec.CanExecuteTypedIR(prog) {
 			var typedResult coretypes.Object
@@ -1328,6 +1337,7 @@ const (
 	BINDING_EXPR   = 18
 	LOOP_EXPR      = 19
 	SET_MACRO_EXPR = 20
+	LETFN_EXPR     = 21
 	NULL           = 100
 	NOT_NULL       = 101
 	SYMBOL_OBJ     = 102
@@ -2072,7 +2082,11 @@ func unpackFnExpr(p []byte, header *PackHeader) (*FnExpr, []byte) {
 }
 
 func (expr *LetExpr) Pack(p []byte, env *PackEnv) []byte {
-	p = append(p, LET_EXPR)
+	if expr.isLetfn {
+		p = append(p, LETFN_EXPR)
+	} else {
+		p = append(p, LET_EXPR)
+	}
 	p = packPosition(expr.Pos(), p, env)
 	p = packSymbolSeq(p, expr.names, env)
 	p = packSeq(p, expr.values, env)
@@ -2081,6 +2095,7 @@ func (expr *LetExpr) Pack(p []byte, env *PackEnv) []byte {
 }
 
 func unpackLetExpr(p []byte, header *PackHeader) (*LetExpr, []byte) {
+	isLetfn := p[0] == LETFN_EXPR
 	p = p[1:]
 	pos, p := unpackPosition(p, header)
 	names, p := unpackSymbolSeq(p, header)
@@ -2091,6 +2106,7 @@ func unpackLetExpr(p []byte, header *PackHeader) (*LetExpr, []byte) {
 		names:    names,
 		values:   values,
 		body:     body,
+		isLetfn:  isLetfn,
 	}
 	return res, p
 }
@@ -2227,7 +2243,7 @@ func UnpackExpr(p []byte, header *PackHeader) (Expr, []byte) {
 		return unpackFnArityExpr(p, header)
 	case FN_EXPR:
 		return unpackFnExpr(p, header)
-	case LET_EXPR:
+	case LET_EXPR, LETFN_EXPR:
 		return unpackLetExpr(p, header)
 	case LOOP_EXPR:
 		return unpackLoopExpr(p, header)
@@ -2339,14 +2355,16 @@ type (
 		arities       []FnArityExpr
 		variadic      *FnArityExpr
 		self          coretypes.Symbol
+		selfBinding   *Binding
 		traceName     string
 		tailRewritten bool
 	}
 	LetExpr struct {
 		coretypes.Position
-		names  []coretypes.Symbol
-		values []Expr
-		body   []Expr
+		names   []coretypes.Symbol
+		values  []Expr
+		body    []Expr
+		isLetfn bool
 	}
 	LoopExpr  LetExpr
 	ThrowExpr struct {
@@ -3228,6 +3246,7 @@ func parseFn(obj coretypes.Object, ctx *ParseContext) Expr {
 		bodies = bodies.Rest()
 		p = bodies.First()
 		ctx.PushLocalFrame([]coretypes.Symbol{res.self})
+		res.selfBinding = ctx.localBindings.GetBinding(res.self)
 		defer ctx.PopLocalFrame()
 	}
 	if coretypes.IsVector(p) { // single arity
@@ -3357,8 +3376,8 @@ func parseLoop(obj coretypes.Object, ctx *ParseContext) *LoopExpr {
 	return (*LoopExpr)(parseLetLoop(obj, "loop", ctx))
 }
 
-func parseLetfn(obj coretypes.Object, ctx *ParseContext) *LoopExpr {
-	return (*LoopExpr)(parseLetLoop(obj, "letfn", ctx))
+func parseLetfn(obj coretypes.Object, ctx *ParseContext) *LetExpr {
+	return parseLetLoop(obj, "letfn", ctx)
 }
 
 func isSkipUnused(obj coretypes.Meta) bool {
@@ -3373,6 +3392,7 @@ func isSkipUnused(obj coretypes.Meta) bool {
 func parseLetLoop(obj coretypes.Object, formName string, ctx *ParseContext) *LetExpr {
 	res := &LetExpr{
 		Position: GetPosition(obj),
+		isLetfn:  formName == "letfn",
 	}
 	bindings := corecollections.Second(obj.(coretypes.Seq))
 	switch b := bindings.(type) {
@@ -5568,8 +5588,9 @@ func irCompileFnWithFrame(fn *Fn, arity FnArityExpr, fnFrame int) *IRProgram {
 
 	// If the fn has a self-binding, mark it for self-recursive IR dispatch
 	if fn.fnExpr.self.NameKey() != nil {
-		// The self-binding is typically at frame fnFrame-1, index 0
-		// (the letfn/fn frame that holds the fn itself)
+		// The named-fn self binding is immediately outside the argument frame.
+		key := bindingKey{frame: fnFrame - 1, index: 0}
+		c.selfBinding = &key
 		c.selfSlot = 0 // will use special irCallSelf opcode
 		c.hasSelf = true
 		c.selfNArgs = len(arity.args)
@@ -5604,16 +5625,27 @@ func irCompileFnWithFrame(fn *Fn, arity FnArityExpr, fnFrame int) *IRProgram {
 		}
 		c.captureSlotIdxs = capIdxs
 	}
+	capturesPreinstalled := len(c.captureKeys) == 0
+	if c.selfBinding != nil {
+		capturesPreinstalled = true
+		for _, key := range c.captureKeys {
+			if key != *c.selfBinding {
+				capturesPreinstalled = false
+				break
+			}
+		}
+	}
 	prog := &IRProgram{
-		code:            c.code,
-		constants:       c.constants,
-		numSlots:        c.numSlots,
-		captureKeys:     c.captureKeys,
-		captureSlots:    c.captureSlots,
-		captureSlotIdxs: c.captureSlotIdxs,
-		hasSelf:         c.hasSelf,
-		fnExprs:         c.fnExprs,
-		traceName:       fn.fnExpr.traceName,
+		code:                 c.code,
+		constants:            c.constants,
+		numSlots:             c.numSlots,
+		captureKeys:          c.captureKeys,
+		captureSlots:         c.captureSlots,
+		captureSlotIdxs:      c.captureSlotIdxs,
+		capturesPreinstalled: capturesPreinstalled,
+		hasSelf:              c.hasSelf,
+		fnExprs:              c.fnExprs,
+		traceName:            fn.fnExpr.traceName,
 	}
 	// Eagerly compile native f64 helper if eligible
 	// Pre-compute capture slot set for fast irCallSelf
@@ -5841,24 +5873,25 @@ func irGetCached(loop *LoopExpr) *IRProgram {
 // ---------- Program ----------
 
 type IRProgram struct {
-	stateMu         sync.RWMutex
-	model           *coreir.Program
-	code            []byte
-	constants       []coretypes.Object
-	numSlots        int
-	captureKeys     []bindingKey
-	captureSlots    []coretypes.Object // resolved capture values from fn.env
-	captureSlotIdxs []int              // slot indices for each capture
-	hasSelf         bool
-	escapeInfo      *EscapeInfo
-	analysis        *coreir.Analysis
-	typedFailed     atomic.Bool
-	execFailed      atomic.Bool // both typed AND boxed failed — skip IR entirely
-	memNthFailed    atomic.Bool
-	nativeHelper    nativeF64Fn
-	nativeHelper2   nativeF64Fn2
-	nativeChecked   bool
-	floatConsts     []float64
+	stateMu              sync.RWMutex
+	model                *coreir.Program
+	code                 []byte
+	constants            []coretypes.Object
+	numSlots             int
+	captureKeys          []bindingKey
+	captureSlots         []coretypes.Object // resolved capture values from fn.env
+	captureSlotIdxs      []int              // slot indices for each capture
+	capturesPreinstalled bool               // callers resolve captures into initial slots
+	hasSelf              bool
+	escapeInfo           *EscapeInfo
+	analysis             *coreir.Analysis
+	typedFailed          atomic.Bool
+	execFailed           atomic.Bool // both typed AND boxed failed — skip IR entirely
+	memNthFailed         atomic.Bool
+	nativeHelper         nativeF64Fn
+	nativeHelper2        nativeF64Fn2
+	nativeChecked        bool
+	floatConsts          []float64
 	// Multi-arity support: map from arg count to sub-program
 	arityPrograms   map[int]*IRProgram
 	variadicProg    *IRProgram // for variadic arity (min args)
@@ -6832,6 +6865,7 @@ type irCompiler struct {
 	loopFrame        int
 	depth            int
 	hasSelf          bool
+	selfBinding      *bindingKey
 	selfSlot         int
 	selfNArgs        int
 	selfVar          *Var // for defn-style var-based self-calls
@@ -6902,12 +6936,18 @@ func irCompileExplain(loop *LoopExpr) (*IRProgram, string) {
 		}
 		slotUsed[slot] = true
 	}
+	captureSlotIdxs := make([]int, len(c.captureKeys))
+	for i, key := range c.captureKeys {
+		captureSlotIdxs[i] = c.bindingMap[key]
+	}
 	return (&IRProgram{
-		code:        c.code,
-		constants:   c.constants,
-		numSlots:    c.numSlots,
-		captureKeys: c.captureKeys,
-		fnExprs:     c.fnExprs,
+		code:                 c.code,
+		constants:            c.constants,
+		numSlots:             c.numSlots,
+		captureKeys:          c.captureKeys,
+		captureSlotIdxs:      captureSlotIdxs,
+		capturesPreinstalled: true,
+		fnExprs:              c.fnExprs,
 	}).refreshModel(), ""
 }
 
@@ -7291,6 +7331,9 @@ func (c *irCompiler) compileExpr(expr Expr, isLast bool) bool {
 		return true
 
 	case *LetExpr:
+		if e.isLetfn {
+			return c.reject("letfn requires interpreter execution")
+		}
 		if c.depth > 16 {
 			return c.reject("IR nesting depth exceeded for let: %d > 16", c.depth)
 		}
@@ -8224,8 +8267,11 @@ func findFnExprForBinding(callable Expr) *FnExpr {
 func (c *irCompiler) compileCall(expr *CallExpr, isLast bool) bool {
 	// Check if callable is a binding (local/captured function)
 	if bindExpr, ok := expr.callable.(*BindingExpr); ok {
-		// Check for self-recursive call
-		if c.hasSelf && bindExpr.binding.frame < c.loopFrame && len(expr.args) == c.selfNArgs {
+		// Only the named fn's own binding is a self call. Other captured
+		// bindings (notably mutually recursive letfn functions) must call
+		// their captured Fn rather than dispatching irCallSelf back to this fn.
+		key := bindingKey{frame: bindExpr.binding.frame, index: bindExpr.binding.index}
+		if c.selfBinding != nil && key == *c.selfBinding && len(expr.args) == c.selfNArgs {
 			for _, arg := range expr.args {
 				if !c.compileExpr(arg, false) {
 					return false
@@ -8238,7 +8284,6 @@ func (c *irCompiler) compileCall(expr *CallExpr, isLast bool) bool {
 			return true
 		}
 
-		key := bindingKey{frame: bindExpr.binding.frame, index: bindExpr.binding.index}
 		slot, ok := c.bindingMap[key]
 		if !ok {
 			if bindExpr.binding.frame < c.loopFrame {
@@ -13977,12 +14022,20 @@ func (adapter RuntimeExecutionAdapter) ApplyProgramCaptureSlots(prog *IRProgram,
 	if prog == nil {
 		return false
 	}
+	// Eligible loop/fn callers install environment captures into initial slots.
+	// Other Fn programs retain stored-capture behavior or fall back safely.
+	if len(prog.captureSlots) == 0 {
+		return prog.capturesPreinstalled
+	}
 	return adapter.ApplyCaptureSlots(slots, prog.captureSlotIdxs, prog.captureSlots)
 }
 
 func (adapter RuntimeExecutionAdapter) ApplyProgramTypedCaptureSlots(prog *IRProgram, slots []irValue) bool {
 	if prog == nil {
 		return false
+	}
+	if len(prog.captureSlots) == 0 {
+		return prog.capturesPreinstalled
 	}
 	return adapter.ApplyTypedCaptureSlots(slots, prog.captureSlotIdxs, prog.captureSlots)
 }

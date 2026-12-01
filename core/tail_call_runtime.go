@@ -48,9 +48,8 @@ func evalBodyTCO(body []Expr, env *LocalEnv, self *Fn) coretypes.Object {
 	for i := 0; i < len(body)-1; i++ {
 		Eval(body[i], env)
 	}
-	// For the last expression, check for tail self-call
-	last := body[len(body)-1]
-	return evalTailExpr(last, env, self)
+	// For the last expression, check if this is a self-call in tail position.
+	return evalTailExpr(body[len(body)-1], env, self)
 }
 
 // evalLoopTCO is like evalLoop but with TCO awareness.
@@ -130,63 +129,56 @@ func evalTailExpr(expr Expr, env *LocalEnv, self *Fn) coretypes.Object {
 // rewriteTailCallsToRecur checks if a FnExpr with a self-binding
 // has tail-position self-calls, and if so, rewrites them to recur.
 func rewriteTailCallsToRecur(fnExpr *FnExpr, selfBinding *Binding) {
-	if selfBinding == nil || fnExpr.self.NameKey() == nil {
+	if selfBinding == nil || len(fnExpr.arities) != 1 || fnExpr.variadic != nil {
 		return
 	}
-	for i := range fnExpr.arities {
-		arity := &fnExpr.arities[i]
-		if len(arity.body) == 0 {
-			continue
-		}
-		lastExpr := arity.body[len(arity.body)-1]
-		has := hasTailSelfCall(lastExpr, selfBinding)
-		if has {
-			newBody := make([]Expr, len(arity.body))
-			copy(newBody, arity.body)
-			newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], selfBinding)
-			arity.body = newBody
-			fnExpr.tailRewritten = true
-		}
+	arity := &fnExpr.arities[0]
+	if len(arity.body) == 0 {
+		return
+	}
+	lastExpr := arity.body[len(arity.body)-1]
+	if hasTailSelfCall(lastExpr, fnExpr, selfBinding, len(arity.args)) {
+		newBody := make([]Expr, len(arity.body))
+		copy(newBody, arity.body)
+		newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], fnExpr, selfBinding, len(arity.args))
+		arity.body = newBody
+		fnExpr.tailRewritten = true
 	}
 }
 
+func isSelfBinding(fnExpr *FnExpr, binding, letfnBinding *Binding) bool {
+	return binding == letfnBinding || (fnExpr.selfBinding != nil && binding == fnExpr.selfBinding)
+}
+
 // hasTailSelfCall checks if an expression in tail position calls selfBinding.
-func hasTailSelfCall(expr Expr, self *Binding) bool {
+func hasTailSelfCall(expr Expr, fnExpr *FnExpr, self *Binding, arity int) bool {
 	switch e := expr.(type) {
 	case *CallExpr:
-		if bind, ok := e.callable.(*BindingExpr); ok {
-			// The self-call may be through the letfn binding or the fn's own self binding.
-			// Match by name since they may have different frame/index.
-			if bind.binding.name.NameKey() != nil && self.name.NameKey() != nil &&
-				*bind.binding.name.NameKey() == *self.name.NameKey() {
-				return true
-			}
-		}
-		return false
+		bind, ok := e.callable.(*BindingExpr)
+		return ok && isSelfBinding(fnExpr, bind.binding, self) && len(e.args) == arity
 	case *IfExpr:
-		return hasTailSelfCall(e.positive, self) || hasTailSelfCall(e.negative, self)
+		return hasTailSelfCall(e.positive, fnExpr, self, arity) || hasTailSelfCall(e.negative, fnExpr, self, arity)
 	case *DoExpr:
 		if len(e.body) == 0 {
 			return false
 		}
-		return hasTailSelfCall(e.body[len(e.body)-1], self)
+		return hasTailSelfCall(e.body[len(e.body)-1], fnExpr, self, arity)
 	case *LetExpr:
 		if len(e.body) == 0 {
 			return false
 		}
-		return hasTailSelfCall(e.body[len(e.body)-1], self)
+		return hasTailSelfCall(e.body[len(e.body)-1], fnExpr, self, arity)
 	default:
 		return false
 	}
 }
 
 // rewriteTailExpr replaces tail-position self-calls with RecurExpr.
-func rewriteTailExpr(expr Expr, self *Binding) Expr {
+func rewriteTailExpr(expr Expr, fnExpr *FnExpr, self *Binding, arity int) Expr {
 	switch e := expr.(type) {
 	case *CallExpr:
 		if bind, ok := e.callable.(*BindingExpr); ok {
-			if bind.binding.name.NameKey() != nil && self.name.NameKey() != nil &&
-				*bind.binding.name.NameKey() == *self.name.NameKey() {
+			if isSelfBinding(fnExpr, bind.binding, self) && len(e.args) == arity {
 				return &RecurExpr{
 					Position: e.Position,
 					args:     e.args,
@@ -198,8 +190,8 @@ func rewriteTailExpr(expr Expr, self *Binding) Expr {
 		return &IfExpr{
 			Position: e.Position,
 			cond:     e.cond,
-			positive: rewriteTailExpr(e.positive, self),
-			negative: rewriteTailExpr(e.negative, self),
+			positive: rewriteTailExpr(e.positive, fnExpr, self, arity),
+			negative: rewriteTailExpr(e.negative, fnExpr, self, arity),
 		}
 	case *DoExpr:
 		if len(e.body) == 0 {
@@ -207,7 +199,7 @@ func rewriteTailExpr(expr Expr, self *Binding) Expr {
 		}
 		newBody := make([]Expr, len(e.body))
 		copy(newBody, e.body)
-		newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], self)
+		newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], fnExpr, self, arity)
 		return &DoExpr{
 			Position: e.Position,
 			body:     newBody,
@@ -218,12 +210,13 @@ func rewriteTailExpr(expr Expr, self *Binding) Expr {
 		}
 		newBody := make([]Expr, len(e.body))
 		copy(newBody, e.body)
-		newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], self)
+		newBody[len(newBody)-1] = rewriteTailExpr(newBody[len(newBody)-1], fnExpr, self, arity)
 		return &LetExpr{
 			Position: e.Position,
 			names:    e.names,
 			values:   e.values,
 			body:     newBody,
+			isLetfn:  e.isLetfn,
 		}
 	default:
 		return expr

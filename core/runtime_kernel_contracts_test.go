@@ -392,8 +392,7 @@ func TestIRDiagnosticsSpecificUnsupportedCallable(t *testing.T) {
 func TestGuessFnParamFrameLetfnPixel(t *testing.T) {
 	clbgInit()
 	expr := compileBenchExpr(t, clbgscripts.MandelbrotScript)
-	loop := expr.(*LoopExpr)
-	le := (*LetExpr)(loop)
+	le := expr.(*LetExpr)
 	env := &LocalEnv{bindings: make([]coretypes.Object, 0), frame: 0}
 	for _, v := range le.values {
 		env.bindings = append(env.bindings, Eval(v, env))
@@ -455,8 +454,7 @@ func TestFindLetFrameNestedLet(t *testing.T) {
 func TestIrCompileFnWithCaptures(t *testing.T) {
 	clbgInit()
 	expr := compileBenchExpr(t, clbgscripts.MandelbrotScript)
-	loop := expr.(*LoopExpr)
-	le := (*LetExpr)(loop)
+	le := expr.(*LetExpr)
 	env := &LocalEnv{bindings: make([]coretypes.Object, 0), frame: 0}
 	for _, v := range le.values {
 		env.bindings = append(env.bindings, Eval(v, env))
@@ -4498,6 +4496,235 @@ func TestAuditIRRemainder(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestLetfnBinaryTreesKeepsInnerLoopOnExecutionTiers(t *testing.T) {
+	t.Setenv("JOKER_IR_TYPED", "1")
+	expr := compileTestExpr(t, `(letfn [(make-tree [depth]
+          (if (= depth 0)
+            [:leaf]
+            (let [d (- depth 1)]
+              [:node (make-tree d) (make-tree d)])))
+        (check-tree [tree]
+          (if (= (first tree) :leaf)
+            1
+            (+ 1 (+ (check-tree (nth tree 1)) (check-tree (nth tree 2))))))]
+  (loop [d 4 total 0]
+    (if (= d 5)
+      total
+      (recur (+ d 1) (+ total (check-tree (make-tree d)))))))`)
+
+	letfnExpr, ok := expr.(*LetExpr)
+	if !ok {
+		t.Fatalf("letfn parsed as %T; want ordinary binding expression, not LoopExpr", expr)
+	}
+	if len(letfnExpr.body) != 1 {
+		t.Fatalf("letfn body length = %d; want 1", len(letfnExpr.body))
+	}
+	inner, ok := letfnExpr.body[0].(*LoopExpr)
+	if !ok {
+		t.Fatalf("letfn body parsed as %T; want inner LoopExpr", letfnExpr.body[0])
+	}
+	prog := irGetCached(inner)
+	if prog == nil {
+		t.Fatal("inner Binary Trees loop did not compile to IR")
+	}
+
+	letEnv := &LocalEnv{bindings: make([]coretypes.Object, 0, len(letfnExpr.names))}
+	for _, value := range letfnExpr.values {
+		letEnv.bindings = append(letEnv.bindings, Eval(value, letEnv))
+	}
+	makeLoopEnv := func() *LocalEnv {
+		env := &LocalEnv{bindings: make([]coretypes.Object, 0, len(inner.names)), parent: letEnv, frame: letEnv.frame + 1}
+		for _, value := range inner.values {
+			env.bindings = append(env.bindings, Eval(value, env))
+		}
+		return env
+	}
+	makeSlots := func() []coretypes.Object {
+		loopEnv := makeLoopEnv()
+		slots := make([]coretypes.Object, prog.numSlots)
+		copy(slots, loopEnv.bindings)
+		for i, key := range prog.captureKeys {
+			env := loopEnv.parent
+			for env != nil && env.frame > key.frame {
+				env = env.parent
+			}
+			if env != nil && key.index < len(env.bindings) {
+				slots[prog.captureSlotIdxs[i]] = env.bindings[key.index]
+			}
+		}
+		return slots
+	}
+	want := coretypes.MakeInt(31)
+	results := []struct {
+		name string
+		got  coretypes.Object
+	}{
+		{"interpreter", evalLoop(inner.body, makeLoopEnv())},
+		{"boxed-ir", irExec(prog, makeSlots())},
+		{"typed-ir", irExecTyped(prog, makeSlots())},
+		{"execution-tier-dispatch", Eval(expr, nil)},
+	}
+	for _, result := range results {
+		if result.got == nil || !result.got.Equals(want) {
+			t.Errorf("%s result = %v; want %s", result.name, result.got, want.ToString(false))
+		}
+	}
+	if prog.typedFailed.Load() {
+		t.Fatal("inner Binary Trees loop marked typed execution failed")
+	}
+	if cached, ok := irCache.Load(letfnExpr); ok {
+		t.Fatalf("letfn was speculatively compiled as a loop: %#v", cached)
+	}
+}
+
+func TestLetfnPreLoopSideEffectRunsOnce(t *testing.T) {
+	result := evalTestScript(t, `(let [a (atom 0)]
+  (letfn [(f [x] (+ x 1))
+          (g [x] (* x 2))]
+    (swap! a inc)
+    (loop [i 0 s 0]
+      (if (= i 10)
+        [@a s]
+        (recur (+ i 1) (+ s (f (g i))))))))`)
+	vector, ok := result.(coretypes.Vec)
+	if !ok {
+		t.Fatalf("side-effect test returned %T; want vector", result)
+	}
+	if vector.Count() != 2 || !vector.At(0).Equals(coretypes.MakeInt(1)) || !vector.At(1).Equals(coretypes.MakeInt(100)) {
+		t.Fatalf("side-effect test = %s; want [1 100]", result.ToString(false))
+	}
+}
+
+func TestLetfnMutualAndTailRecursion(t *testing.T) {
+	mutual := evalTestScript(t, `(letfn [(is-even [n] (if (= n 0) true (is-odd (dec n))))
+        (is-odd [n] (if (= n 0) false (is-even (dec n))))]
+  [(is-even 2) (is-odd 3)])`)
+	vector, ok := mutual.(coretypes.Vec)
+	if !ok || vector.Count() != 2 || !vector.At(0).Equals(coretypes.Boolean{B: true}) || !vector.At(1).Equals(coretypes.Boolean{B: true}) {
+		t.Fatalf("mutual recursion = %s; want [true true]", mutual.ToString(false))
+	}
+
+	expr := compileTestExpr(t, `(letfn [(count-down [n acc]
+          (if (= n 0) acc (count-down (dec n) (+ acc n))))]
+  (count-down 2000 0))`)
+	letfnExpr, ok := expr.(*LetExpr)
+	if !ok {
+		t.Fatalf("letfn parsed as %T; want *LetExpr", expr)
+	}
+	fnExpr, ok := letfnExpr.values[0].(*FnExpr)
+	if !ok {
+		t.Fatalf("letfn value parsed as %T; want *FnExpr", letfnExpr.values[0])
+	}
+	if !fnExpr.tailRewritten {
+		t.Fatal("letfn self-tail-call was not rewritten to recur")
+	}
+	requireInt(t, Eval(expr, nil), 2001000)
+}
+
+func TestLetfnPackRoundTripPreservesTreeWalkerBoundary(t *testing.T) {
+	const script = `(let [f (loop [n 1] (letfn [(f [x] (+ x n))] f))] (f 10))`
+	expr := compileTestExpr(t, script)
+	requireInt(t, Eval(expr, nil), 11)
+
+	packEnv := NewPackEnv()
+	payload := expr.Pack(nil, packEnv)
+	data := append(packEnv.Pack(nil), payload...)
+	header, data := UnpackHeader(data, GLOBAL_ENV)
+	unpacked, rest := UnpackExpr(data, header)
+	if len(rest) != 0 {
+		t.Fatalf("round-trip left %d trailing bytes", len(rest))
+	}
+	outer := unpacked.(*LetExpr)
+	loop := outer.values[0].(*LoopExpr)
+	letfnExpr, ok := loop.body[0].(*LetExpr)
+	if !ok || !letfnExpr.isLetfn {
+		t.Fatalf("unpacked inner letfn = %T with isLetfn=%v", loop.body[0], ok && letfnExpr.isLetfn)
+	}
+	if !loop.body[0].(*LetExpr).isLetfn {
+		t.Fatal("isLetfn lost after Pack/Unpack")
+	}
+	requireInt(t, Eval(unpacked, nil), 11)
+}
+
+func TestLetfnTailRewriteRespectsArity(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		script string
+	}{
+		{
+			"anonymous cross-arity",
+			`(letfn* [f (fn ([x] (if (= x 0) :wrong (f 0 42))) ([x y] y))] (f 1))`,
+		},
+		{
+			"public cross-arity",
+			`(letfn [(f ([x] (if (= x 0) :wrong (f 0 42))) ([x y] y))] (f 1))`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expr := compileTestExpr(t, tc.script)
+			letfnExpr := expr.(*LetExpr)
+			fnExpr := letfnExpr.values[0].(*FnExpr)
+			if fnExpr.tailRewritten {
+				t.Fatal("multi-arity fn was marked tail-rewritten")
+			}
+			requireInt(t, Eval(expr, nil), 42)
+		})
+	}
+}
+
+func TestLetfnTailRewriteUsesLexicalBinding(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		script string
+	}{
+		{
+			"anonymous shadowed binding",
+			`(letfn* [f (fn [x] (if (= x 0) :rewritten (let [f (fn [y] :shadow)] (f 0))))] (f 1))`,
+		},
+		{
+			"public shadowed binding",
+			`(letfn [(f [x] (if (= x 0) :rewritten (let [f (fn [y] :shadow)] (f 0))))] (f 1))`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expr := compileTestExpr(t, tc.script)
+			result := Eval(expr, nil)
+			if !result.Equals(coretypes.MakeKeyword(STRINGS.Intern, "shadow")) {
+				t.Fatalf("shadowed call returned %s; want :shadow", result.ToString(false))
+			}
+		})
+	}
+}
+
+func TestLetfnNestedInLoopRejectsIRLowering(t *testing.T) {
+	expr := compileTestExpr(t, `(loop [i 0 acc 0]
+  (if (= i 3)
+    acc
+    (letfn [(even-fn [n] (if (= n 0) 1 (odd-fn (- n 1))))
+            (odd-fn [n] (if (= n 0) 0 (even-fn (- n 1))))]
+      (recur (+ i 1) (+ acc (even-fn i))))))`)
+	loop := expr.(*LoopExpr)
+	if irCompile(loop) != nil {
+		t.Fatal("loop containing letfn unexpectedly compiled to IR")
+	}
+	requireInt(t, Eval(expr, nil), 2)
+}
+
+func TestLetfnRejectsDirectRecur(t *testing.T) {
+	reader := NewReader(strings.NewReader(`(letfn [(f [x] x)] (recur 1))`), "<test>")
+	obj, err := TryRead(reader)
+	if err != nil {
+		t.Fatalf("read invalid letfn recur: %v", err)
+	}
+	_, err = TryParse(obj, &ParseContext{GlobalEnv: GLOBAL_ENV})
+	if err == nil {
+		t.Fatal("letfn body direct recur unexpectedly parsed")
+	}
+	if !strings.Contains(err.Error(), "No recursion point for recur") {
+		t.Fatalf("unexpected parse error: %v", err)
 	}
 }
 
