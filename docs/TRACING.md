@@ -16,7 +16,7 @@ source scripts/project-env.sh
 source scripts/project-env.sh
 run="$PROFILE_ROOT/manual-clbg-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$run"
-go test ./core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' \
+go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' \
   -benchtime=3s -count=1 \
   -cpuprofile="$run/cpu.pprof" \
   -memprofile="$run/heap.pprof" \
@@ -64,7 +64,7 @@ run="$PROFILE_ROOT/manual-clbg-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$run"
 JOKER_IR_PROFILE=1 \
 JOKER_IR_PROFILE_OUT="$run/clbg-ir-profile.json" \
-  go test ./core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
+  go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
 ```
 
 The JSON includes total IR execution count, opcode counts, opcode transition counts, and elapsed nanosecond totals/averages.
@@ -89,7 +89,7 @@ run="$PROFILE_ROOT/manual-clbg-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$run"
 JOKER_FUNCTION_TRACE=1 \
 JOKER_FUNCTION_TRACE_OUT="$run/clbg-function-trace.json" \
-  go test ./core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
+  go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
 ```
 
 Symbol tracing:
@@ -100,7 +100,7 @@ run="$PROFILE_ROOT/manual-clbg-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$run"
 JOKER_SYMBOL_TRACE=1 \
 JOKER_SYMBOL_TRACE_OUT="$run/clbg-symbol-trace.json" \
-  go test ./core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
+  go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBGBinaryTrees$' -benchtime=1s -count=1
 ```
 
 These traces are optional and disabled by default. They add overhead and are for diagnostics, not benchmark timing. Function and IR traces include elapsed nanosecond totals and averages, so the Sankey width can represent measured time instead of counts. Symbol tracing is count-only.

@@ -2,7 +2,7 @@
 
 ![icon](docs/icon-256.png)
 
-An optimized fork of [go-joker](https://github.com/rcarmo/go-joker) (a Clojure-like Lisp interpreter) for inclusion in [gi](https://github.com/rcarmo/gi), a self-hosted coding agent.
+An optimized fork of upstream [Joker](https://github.com/candid82/joker) (a Clojure-like Lisp interpreter) for inclusion in [gi](https://github.com/rcarmo/gi), a self-hosted coding agent.
 
 ## Compatibility additions
 
@@ -11,14 +11,14 @@ This fork includes practical Babashka/let-go compatibility work beyond upstream 
 - `pods` and `babashka.pods` with bencode routing, subprocess lifecycle, dynamic vars, and JSON/EDN/Transit+JSON payloads.
 - `joker.edn` plus `edn` alias namespace with `read-string`/`write-string` using the reader/printer without evaluation.
 - Expanded `joker.transit` for pod-oriented Transit+JSON payloads.
-- CLI entrypoint lives in `cmd/joker`; build with `make cli` (output: `/workspace/tmp/go-joker/build/joker`).
+- The CLI entrypoint lives in `cmd/joker`; `make cli` builds `./cmd/joker` to `$(CLI_BIN)`, which defaults to `$PROJECT_TMP_ROOT/build/joker` (for example `/workspace/tmp/go-joker/build/joker` when `/workspace/tmp` is present, otherwise `/tmp/go-joker/build/joker`).
 - Portable Babashka fixture suite via `make bb-compat`.
 - Script-driven Babashka shim policy documented in `docs/BABASHKA_SHIM_ASSESSMENT.md`.
-- Tracing/profile tooling documented in `docs/TRACING.md`; latest benchmark refresh in `docs/BENCHMARK_RESULTS_2026-09-06.md`, with profile audit context in `docs/BENCHMARK_PROFILE_2026-05-12.md`.
+- Tracing/profile tooling is documented in `docs/TRACING.md`. The `2026-09-06` cross-runtime comparison snapshot is in `docs/BENCHMARK_RESULTS_2026-09-06.md`; `docs/BENCHMARK_PROFILE_2026-05-12.md` supplies historical profile context, while `docs/RUNTIME_AUDIT_2026-11-03.md` records the separate v42.12.6 runtime correctness/profile audit.
 
 ## Performance
 
-### Performance — Joker vs Python vs Bun/JSC vs Goja vs let-go
+### Performance — Joker vs Python vs Bun/JSC vs Goja vs let-go (`2026-09-06` comparison snapshot)
 
 <img src="benchmarks/benchmark-transposed.svg" alt="benchmark comparison" width="100%">
 
@@ -28,9 +28,9 @@ This fork includes practical Babashka/let-go compatibility work beyond upstream 
 
 ### Highlights
 
-Fresh output-validated measurements from **2026-09-06**, Intel Core i7-12700, Go 1.26.5. All four comparison runtimes were rerun; the previous snapshot is archived.
+Output-validated measurements from the **`2026-09-06` comparison snapshot**, run on Intel Core i7-12700 with Go 1.26.5. All four comparison runtimes were rerun; this is a dated snapshot, and the previous snapshot is archived.
 
-| Workload | Current result |
+| Workload | Snapshot result |
 |---|---|
 | Best-Joker comparison | **9/15** displayed workload wins; Bun/JSC 5, Python 1 |
 | Mandelbrot | **0.077 ms** native-helper path; **0.140 ms** portable path -- not a WASM-specific claim |
@@ -45,15 +45,15 @@ See [benchmark results and methodology](benchmarks/README.md) and the [full samp
 ## What's different from upstream Joker
 
 ### Native integer codegen for recursive fns
-Pure-integer recursive `defn` bodies (fib, tak) are compiled to fixed-arity native Go closures, eliminating all Object boxing and interface dispatch. fib(35) runs in 0.5s (53× faster than tree-walker).
+Pure-integer recursive `defn` bodies (fib, tak) are compiled to fixed-arity native Go closures, eliminating all Object boxing and interface dispatch. The historical [`docs/OPTIMIZATION_REPORT.md`](docs/OPTIMIZATION_REPORT.md) snapshot records fib(35) at 0.5s, 53× faster than its tree-walker baseline.
 
 ### IR bytecode interpreter (typed + boxed paths)
-Hot loops and functions compile to a flat bytecode. Eligible primitive/string loops now run on a typed IR value stack, while collection-heavy or unsupported cases fall back to the boxed IR interpreter and then to the tree-walker.
+Hot loops and functions compile to a flat bytecode. Eligible primitive/string loops run on a typed IR value stack, while collection-heavy or unsupported cases fall back to the boxed IR interpreter and then to the tree-walker.
 
 ### WASM/wazero native compilation
 
 Select `--wasm-engine=interpreter` or `--wasm-engine=compiler` explicitly; `auto` prefers native compilation where available. `joker compile --native --run script.joke -o program` bundles a standalone executable and selects native WASM compilation for eligible functions. See [WASM execution and standalone workflow](docs/WASM_EXECUTION.md); this is not whole-program Joker AOT.
-Pure numeric loops compile further to WASM bytecode and execute via [wazero](https://github.com/tetratelabs/wazero)'s native code compiler. This achieves JIT-level performance (matching Bun/JSC) with zero CGo dependencies. The WASM bridge now supports value-producing `if` expressions inside numeric loops and fn-level loop bodies with init stores, so procedural raster kernels can stay in Joker code and still run through WASM.
+Pure numeric loops compile further to WASM bytecode and execute through [wazero](https://github.com/tetratelabs/wazero)'s native code compiler with zero CGo dependencies. The historical [`docs/OPTIMIZATION_REPORT.md`](docs/OPTIMIZATION_REPORT.md) snapshot documents the measured performance. The WASM bridge supports value-producing `if` expressions inside numeric loops and fn-level loop bodies with init stores, so procedural raster kernels can stay in Joker code and run through WASM.
 
 ### Generic tail-call optimization
 Self-recursive functions in tail position are automatically rewritten to `recur` at parse time, eliminating stack growth. A runtime trampoline handles cases the rewriter can't catch.
@@ -62,13 +62,13 @@ Self-recursive functions in tail position are automatically rewritten to `recur`
 Loops that update non-escaping vectors or maps via `assoc` automatically use in-place mutation (Clojure-style transients), eliminating persistent copy/update overhead while preserving persistent results at loop return.
 
 ### StringCursor native type
-A zero-alloc O(1) string iterator with IR opcodes (`irCursorChar`, `irCursorNext`, `irCursorDone`). Cursor-based parsers run 3-3.5× faster than equivalent index-based code by eliminating per-character nth scanning and position arithmetic.
+A string iterator with O(1) byte/rune-index advancement and IR opcodes (`irCursorChar`, `irCursorNext`, `irCursorDone`). Construction scans the input, and `Next` returns a new cursor struct before exhaustion. The historical [`docs/OPTIMIZATION_REPORT.md`](docs/OPTIMIZATION_REPORT.md) snapshot records cursor-based parsers at 3–3.5× faster than equivalent index-based code by removing per-character nth scans and position arithmetic.
 
 ### IntRange + seq-walking reduce
-`(range n)` with integer arguments returns an `IntRange` that implements reduce directly without seq allocation. Reduce-over-range is 18× faster. Lazy seqs (`LazySeq`, `ConsSeq`, `MappingSeq`) also support fast reduce.
+`(range n)` with integer arguments returns an `IntRange` that implements reduce directly without seq allocation. Lazy seqs (`LazySeq`, `ConsSeq`, `MappingSeq`) also support fast reduce.
 
-### Full transducer semantics
-`map`/`filter`/`take` transducer arities, `transduce` (3/4 arity), `reduced`/`reduced?`/`ensure-reduced`/`unreduced`, `completing`, `eduction`, and `sequence` 2-arity are implemented using a dedicated `Reduced` runtime type (not map-tag shims).
+### Transducer support
+`map`/`filter`/`take` transducer arities, `transduce` (3/4 arity), `reduced`/`reduced?`/`ensure-reduced`/`unreduced`, `completing`, `eduction`, and `sequence` 1/2-arity are implemented using a dedicated `Reduced` runtime type (not map-tag shims). `eduction` and two-argument `sequence` eagerly materialise; one-argument `sequence` remains non-forcing.
 
 ### Evaluator fast paths
 Numeric operations, binding resolution, and function dispatch all have type-specialized fast paths that avoid the generic Joker evaluation machinery.
@@ -77,10 +77,10 @@ Numeric operations, binding resolution, and function dispatch all have type-spec
 Full IR/WASM/profiling introspection from Joker scripts: `disassemble`, `analyze`, `wasm-diagnostic`, `escape-analysis`, `profile`, `benchmark`, `mem-stats`, `gc`.
 
 ### GIL-free concurrency
-The Global Interpreter Lock has been removed. Goroutines run in true parallel on Go scheduler threads. Immutable data structures need no coordination. Atoms use per-atom mutexes. Concurrency primitives: `alts!`, `timeout`, `future`, `promise`, `agent`, `pmap`, `pcalls`, plus a `clojure.core.async` compatibility namespace with `go-loop`, `put!`/`take!`, `pipe`, `merge`, `split`, `mult`, and `pub` helpers. Channel close is idempotent and safe under concurrent callers; sends after close return false and takes from closed channels yield `nil`.
+The Global Interpreter Lock has been removed. Goroutines run in true parallel on Go scheduler threads. Immutable data structures need no coordination. Atoms use per-atom mutexes. Concurrency primitives: `alts!`, `timeout`, `future`, `promise`, `agent`, `pmap`, `pcalls`, plus a `clojure.core.async` compatibility namespace with `go-loop`, `put!`/`take!`, `pipe`, `merge`, `split`, `mult`, and `pub` helpers. Channel close is idempotent and safe under concurrent callers. Sends after close return false; takes from closed buffered channels return queued values first, then `nil`.
 
-### Additional namespaces / web runtime
-- `joker.ffi` — no-cgo fixed C ABI calls to `.so`/`.dylib`/`.dll` libraries; [contracts](docs/FFI.md) and [SDL fluid sample](examples/graphics/sdl-fluid/README.md)
+### Selected namespaces and examples
+- `joker.ffi` — a trusted fixed-signature C ABI on supported Linux/macOS/Windows `amd64`/`arm64` targets, calling `.so`/`.dylib`/`.dll` libraries without cgo; [contracts](docs/FFI.md) and [SDL fluid sample](examples/graphics/sdl-fluid/README.md)
 - `joker.imaging` — image processing (resize, crop, blur, overlay) via pure Go, with guarded image/color argument boundaries
 - `joker.term` — raw terminal I/O, ANSI colors/styles, buffered frame rendering, key input (see [`docs/TERM.md`](docs/TERM.md))
 - `joker.svg` — SVG generation + raster rendering, with guarded coordinate-vector handling
@@ -88,8 +88,8 @@ The Global Interpreter Lock has been removed. Goroutines run in true parallel on
 - `joker.random` — random numbers (int, float, choice, shuffle, uuid, secure-bytes)
 - `joker.log` — leveled logging (debug, info, warn, error)
 - `joker.http` — persistent keep-alive HTTP client, Ring-style HTTP server, **WebSocket** and **SSE/streaming** response extensions
-- `joker.http.router` — Bottle-style HTTP routing with path params, middleware, CORS (`std/http/router/router.joke`)
-- `joker.ai` — experimental, dependency-free provider-neutral AI client example with SSE streaming, tools, structured output, and offline provider/auth fixtures (`examples/ai/`)
+- `joker.http.router` — shipped Joker source resource for Bottle-style HTTP routing with path params, middleware, and CORS (`std/http/router/router.joke`)
+- `joker.ai` — experimental, dependency-free provider-neutral AI client under `examples/ai/`; it is an example, not a built-in `std` namespace
 
 ### Clojure parity surface now implemented
 - Protocols: public `defprotocol`, `extend-type`, `extend-protocol`, `satisfies?`, protocol method dispatch
@@ -117,19 +117,19 @@ The [mixed SDL/FFI/WASM example](examples/graphics/sdl-wasm-fluid/README.md) com
 
 Start with [`docs/START_HERE.md`](docs/START_HERE.md) for the shortest contributor path through build, focused validation, API-stability, fuzz-smoke, and release-check expectations. The repository layout is being split along architectural boundaries in small, contract-tested slices rather than by broad rewrites. The module identity is `github.com/rcarmo/go-joker/v42`, the CLI lives in `cmd/joker`, tracing/IR/WASM/runtime leaf helpers are under `core/{trace,ir,wasm,runtime}`, data-only generated payloads and registries are under `core/generated`, and collection/reader construction is routed through guarded adapters before any package moves. [`docs/refactor/README.md`](docs/refactor/README.md) and its linked notes describe the current boundary inventory and historical split context; active work should stay in issue/plan tooling unless it needs durable user-facing documentation. Standard validation now includes generated-file/bootstrap, import-identity, non-goal, layout, refactor-internal, native-int, error-handling, core object/protocol, runtime execution, std native-boundary, docs, Babashka fixture, test, and vet guardrails.
 
-- **WASM path**: pure integer/float loops → wazero JIT → native code (~0.2ms)
-- **Typed IR path**: primitive/string/cursor loops → irValue stack, zero-boxing (~2–8ms)
-- **Boxed IR path**: collections, fn calls, transients → []Object interpreter (~10–40ms)
-- **Tree-walker**: full Clojure semantics (macros, special forms, I/O)
-- **Fallback chain**: WASM → Typed IR → Boxed IR → Tree-walker (automatic)
-- **WASM raster example**: `examples/graphics/fractal-flame.joke` renders Mandelbrot, Tricorn, and cubic flame variants through `joker.jit/compile-wasm` plus `joker.imaging/from-rgba32-domain-fn` (about 1024×1024 in ~260ms per kernel on the current dev host).
+- **WASM path**: pure integer/float loops → wazero JIT → native code
+- **Typed IR path**: primitive/string/cursor loops → irValue stack with zero boxing for inline numeric values
+- **Boxed IR path**: collections, fn calls, transients → []Object interpreter
+- **Tree-walker**: Joker language semantics for macros, special forms and I/O
+- **Fallback chain**: simplified as WASM → Typed IR → Boxed IR → Tree-walker; some loop dispatches also try helper WASM after typed IR
+- **WASM raster example**: `examples/graphics/fractal-flame.joke` renders Mandelbrot, Tricorn, and cubic flame variants through `joker.jit/compile-wasm` plus `joker.imaging/from-rgba32-domain-fn`.
 - **Wiki/static-site example**: `examples/wiki/static.joke` ports the wiki/static subset of `rcarmo/sushy` from Hy to Joker: folder-per-page content, RFC2822-style front matter, Markdown/plain/HTML rendering, dynamic serving via `joker.http/start-server`, static build output, Atom feed, sitemap, aliases/interwiki mappings, and static asset copying.
 
-The [execution-tier audit](docs/EXECUTION_TIER_AUDIT.md) documents numeric promotion, exact arithmetic, callback/fallback safety, WASM eligibility restrictions and remaining limitations. The [September benchmark refresh](docs/BENCHMARK_RESULTS_2026-09-06.md) records current measurements separately from historical charts.
+The [execution-tier audit](docs/EXECUTION_TIER_AUDIT.md) documents numeric promotion, exact arithmetic, callback/fallback safety, WASM eligibility restrictions and remaining limitations. The [`2026-09-06` benchmark snapshot](docs/BENCHMARK_RESULTS_2026-09-06.md) records cross-runtime measurements separately from historical charts. The v42.12.6 [runtime audit](docs/RUNTIME_AUDIT_2026-11-03.md) covers runtime correctness and profiling; it is not a cross-runtime rerun.
 
 ## Using from Go
 
-Install the module with Go 1.25 or newer:
+The module's consumer floor is Go 1.25.0. Development and CI pin Go 1.27.3 in `go.mod`, the Makefile, and CI. To install the module:
 
 ```sh
 go get github.com/rcarmo/go-joker/v42@v42.12.6
@@ -152,8 +152,10 @@ go install github.com/rcarmo/go-joker/v42/cmd/joker@v42.12.6
 ## Building & testing
 
 ```bash
-go test ./core              # run all tests
-go test ./benchmarks/core -bench .     # run all benchmarks
+go test ./core              # test the core package
+make test                   # repository-wide Go suite
+make test-repro             # repository-wide reproducible Go suite
+go test ./benchmarks/core -bench .  # run benchmark package benchmarks
 make core-contract-check    # focused object/protocol split guardrails
 make runtime-contract-check # focused runtime/execution-envelope guardrails
 make std-contract-check     # focused std native-boundary guardrails
@@ -206,7 +208,7 @@ The CLI output is Markdown by default so agents and terminals can consume it dir
 
 ```bash
 # Full CLBG suite + micro benchmarks
-go test ./core -run '^$' -bench 'BenchmarkCLBG|BenchmarkEval|BenchmarkWasm' -benchmem -benchtime=5x
+go test ./benchmarks/core -run '^$' -bench 'BenchmarkCLBG|BenchmarkEval|BenchmarkWasm' -benchmem -benchtime=5x
 
 # Cross-language comparison
 python3 benchmarks/cross_lang_bench.py
@@ -215,9 +217,10 @@ bun benchmarks/cross_lang_bench.js
 # Regenerate charts
 go run ./tools/benchmarks/generate_svg.go ./benchmarks
 
-# Check the same broad CI benchmark smoke ceilings used by GitHub Actions
-go test ./benchmarks/core -bench 'BenchmarkCall|BenchmarkFib|BenchmarkTak|BenchmarkLoop|BenchmarkReduce|BenchmarkClosure|BenchmarkMap|BenchmarkVector|BenchmarkTransduce' -benchmem -benchtime=1s -count=3 > bench-results.txt
-tests/benchmark_ci_check.sh bench-results.txt
+# Reproduce CI's VM benchmark subset. CI also runs BenchmarkCLBG separately.
+source scripts/project-env.sh
+go test ./benchmarks/core -bench 'BenchmarkCall|BenchmarkFib|BenchmarkTak|BenchmarkLoop|BenchmarkReduce|BenchmarkClosure|BenchmarkMap|BenchmarkVector|BenchmarkTransduce' -benchmem -benchtime=1s -count=3 > "$TMPDIR/bench-results.txt"
+tests/benchmark_ci_check.sh "$TMPDIR/bench-results.txt"
 ```
 
 ## Documentation
@@ -230,7 +233,7 @@ tests/benchmark_ci_check.sh bench-results.txt
 - [`docs/BENCHMARK_CI.md`](docs/BENCHMARK_CI.md) — CI benchmark smoke guard policy and local reproduction
 - [`docs/RUNTIME_DOCS.md`](docs/RUNTIME_DOCS.md) — `joker doc` Markdown/JSON lookup and local HTTP docs server
 - [`docs/IMAGING.md`](docs/IMAGING.md) — `joker.imaging` image processing API and Bun Image parity notes
-- [`docs/FFI.md`](docs/FFI.md) — optional trusted C ABI calls and SDL example
+- [`docs/FFI.md`](docs/FFI.md) — trusted fixed-signature C ABI calls and SDL example
 - [`docs/TERM.md`](docs/TERM.md) — `joker.term` terminal I/O, ANSI rendering, buffered frames, key input
 - [`docs/NOTEBOOKS.md`](docs/NOTEBOOKS.md) — EDN notebooks, headless runs, Markdown export, and local notebook server
 - [`docs/refactor/README.md`](docs/refactor/README.md) — repository split plan and target folder structure
@@ -244,18 +247,20 @@ tests/benchmark_ci_check.sh bench-results.txt
 - [`docs/refactor/core-split.md`](docs/refactor/core-split.md) — collections/reader/runtime/WASM split candidates
 - [`docs/refactor/object-protocol-contracts.md`](docs/refactor/object-protocol-contracts.md) — object/protocol contracts blocking broad core moves
 - [`docs/refactor/generated-boundary.md`](docs/refactor/generated-boundary.md) — generated-code boundary inventory and guardrails
-- [`docs/OPTIMIZATION_REPORT.md`](docs/OPTIMIZATION_REPORT.md) — full technical report (phases, trade-offs, outcomes, suggested git history)
-- [`docs/WEB_RUNTIME_AND_NAMESPACES.md`](docs/WEB_RUNTIME_AND_NAMESPACES.md) — WebSocket/SSE usage + router + all new namespaces
+- [`docs/OPTIMIZATION_REPORT.md`](docs/OPTIMIZATION_REPORT.md) — historical optimisation snapshot and technical report (phases, trade-offs, outcomes, suggested git history)
+- [`docs/WEB_RUNTIME_AND_NAMESPACES.md`](docs/WEB_RUNTIME_AND_NAMESPACES.md) — selected namespaces, including WebSocket/SSE usage and the router
 - [`benchmarks/README.md`](benchmarks/README.md) — benchmark data and chart regeneration
 - [`docs/PARITY_STATUS.md`](docs/PARITY_STATUS.md) — let-go benchmark parity + language compliance status
-- [`docs/DIVERGENCE_MATRIX.md`](docs/DIVERGENCE_MATRIX.md) — latest compliance matrix (**271/271 pass**)
+- [`docs/DIVERGENCE_MATRIX.md`](docs/DIVERGENCE_MATRIX.md) — `2026-05-22` parity matrix snapshot (**271/271 pass**)
 - [`docs/PERFORMANCE_PLAN.md`](docs/PERFORMANCE_PLAN.md) — optimization roadmap and milestones
 
 ## Upstream
 
 Based on the original Joker v1.7.2 codebase plus selected upstream feature ports. This fork is v42.12.6.
 Release notes: [`docs/RELEASE_NOTES_v42.12.6.md`](docs/RELEASE_NOTES_v42.12.6.md).
-Audit report: [`docs/AUDIT_REPORT_2026-07-09.md`](docs/AUDIT_REPORT_2026-07-09.md).
+Historical audit: [`docs/AUDIT_REPORT_2026-07-09.md`](docs/AUDIT_REPORT_2026-07-09.md).
+Current v42.12.6 runtime audit: [`docs/RUNTIME_AUDIT_2026-11-03.md`](docs/RUNTIME_AUDIT_2026-11-03.md).
+Additional validation: [`docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md`](docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md), [`docs/FFI_VALIDATION_2026-10-05.md`](docs/FFI_VALIDATION_2026-10-05.md), and [`docs/GO_TEST_PROFILING_2026-10-05.md`](docs/GO_TEST_PROFILING_2026-10-05.md).
 Original README preserved as [`docs/archive/ORIGINAL_README.md`](docs/archive/ORIGINAL_README.md).
 
 ## Why v42?
