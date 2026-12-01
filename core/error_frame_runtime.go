@@ -8,11 +8,7 @@ import (
 )
 
 func cloneGRT() *goroutineRT {
-	grt := currentGRT()
-	return &goroutineRT{
-		Callstack:   grt.Callstack.Clone(),
-		CurrentExpr: grt.CurrentExpr,
-	}
+	return currentGRT().Clone()
 }
 
 func (rt *Runtime) NewError(msg string) *corert.EvalError {

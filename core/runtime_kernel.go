@@ -981,6 +981,12 @@ func (expr *RecurExpr) Eval(env *LocalEnv) coretypes.Object {
 }
 
 func (expr *MacroCallExpr) Eval(env *LocalEnv) coretypes.Object {
+	if LINTER_MODE {
+		grt := currentGRT()
+		previous := grt.LinterMacro
+		grt.LinterMacro = expr
+		defer func() { grt.LinterMacro = previous }()
+	}
 	return expr.macro.Call(expr.args)
 }
 
@@ -1010,6 +1016,9 @@ func TryEval(expr Expr) (obj coretypes.Object, err error) {
 func (expr *LiteralExpr) InferType() *coretypes.Type {
 	if expr.isSurrogate {
 		return nil
+	}
+	if _, ok := expr.obj.(*coretypes.Type); ok {
+		return TYPE.Type
 	}
 	return expr.obj.GetType()
 }
@@ -1110,8 +1119,12 @@ func (expr *DefExpr) Dump(pos bool) coretypes.Map {
 func (expr *CallExpr) InferType() *coretypes.Type {
 	switch callableExpr := expr.callable.(type) {
 	case *VarRefExpr:
-		switch f := callableExpr.vr.Value.(type) {
-		case *Fn:
+		if original, ok := callableExpr.vr.expr.(*FnExpr); ok {
+			if arity := selectArity(original, len(expr.args)); arity != nil && arity.taggedType != nil {
+				return arity.taggedType
+			}
+		}
+		if f, ok := callableExpr.vr.Value.(*Fn); ok {
 			if arity := selectArity(f.fnExpr, len(expr.args)); arity != nil && arity.taggedType != nil {
 				return arity.taggedType
 			}
@@ -2431,6 +2444,7 @@ type (
 		recur                  bool
 		noRecurAllowed         bool
 		isUnknownCallableScope bool
+		macroExpansionDepth    int
 	}
 	Warnings struct {
 		ifWithoutElse           bool
@@ -2749,7 +2763,11 @@ func (expr *LoopExpr) Name() string {
 
 func printError(pos coretypes.Position, msg string) {
 	PROBLEM_COUNT++
-	fmt.Fprintf(Stderr, "%s:%d:%d: %s\n", pos.FilenameOrUnknown(), pos.StartLine, pos.StartColumn, msg)
+	filename := pos.FilenameOrUnknown()
+	if LINTER_MODE && filename == "<unknown>" {
+		filename = "<file>"
+	}
+	fmt.Fprintf(Stderr, "%s:%d:%d: %s\n", filename, pos.StartLine, pos.StartColumn, msg)
 }
 
 func printParseWarning(pos coretypes.Position, msg string) {
@@ -3044,6 +3062,13 @@ func isCreatedByMacro(formSeq coretypes.Seq) bool {
 	return info.Pos().Filename == STR.coreFilename
 }
 
+func isCreatedByMacroExpansion(formSeq coretypes.Seq, ctx *ParseContext) bool {
+	if isCreatedByMacro(formSeq) {
+		return true
+	}
+	return ctx.macroExpansionDepth > 0 && formSeq.First().GetInfo() == nil
+}
+
 func parseDef(obj coretypes.Object, ctx *ParseContext, isForLinter bool) *DefExpr {
 	count := checkForm(obj, 2, 4)
 	seq := obj.(coretypes.Seq)
@@ -3057,7 +3082,7 @@ func parseDef(obj coretypes.Object, ctx *ParseContext, isForLinter bool) *DefExp
 				obj: obj,
 			})
 		}
-		symWithoutNs := coretypes.MakeSymbolFromKeys(nil, sym.NameKey())
+		symWithoutNs := DeriveReadObject(sym, coretypes.MakeSymbolFromKeys(nil, sym.NameKey())).(coretypes.Symbol)
 		vr := ctx.GlobalEnv.CurrentNamespace().Intern(symWithoutNs)
 		if isForLinter {
 			vr.isGloballyUsed = true
@@ -3067,7 +3092,7 @@ func parseDef(obj coretypes.Object, ctx *ParseContext, isForLinter bool) *DefExp
 			name:             sym,
 			value:            nil,
 			Position:         GetPosition(obj),
-			isCreatedByMacro: isCreatedByMacro(seq),
+			isCreatedByMacro: isCreatedByMacroExpansion(seq, ctx),
 		}
 		meta = sym.GetMeta()
 		if count == 3 {
@@ -3231,6 +3256,9 @@ func addArity(fn *FnExpr, sig coretypes.Seq, ctx *ParseContext) {
 		if WARNINGS.unusedFnParameters {
 			var unused []coretypes.Symbol
 			for _, b := range ctx.localBindings.bindings {
+				if ctx.macroExpansionDepth > 0 && b.name.GetInfo() == nil && strings.HasPrefix(b.name.Name(), "G__") {
+					continue
+				}
 				if needsUnusedWarning(b) {
 					unused = append(unused, b.name)
 				}
@@ -3511,6 +3539,9 @@ func parseLetLoop(obj coretypes.Object, formName string, ctx *ParseContext) *Let
 			if !skipUnused {
 				var unused []coretypes.Symbol
 				for _, b := range ctx.localBindings.bindings {
+					if ctx.macroExpansionDepth > 0 && b.name.GetInfo() == nil && strings.HasPrefix(b.name.Name(), "G__") {
+						continue
+					}
 					if needsUnusedWarning(b) {
 						unused = append(unused, b.name)
 					}
@@ -3703,13 +3734,22 @@ func typesString(types []*coretypes.Type) string {
 }
 
 func checkTypes(declaredArgs []coretypes.Symbol, call *CallExpr) bool {
+	return checkTypesFrom(declaredArgs, call, 0)
+}
+
+func checkTypesFrom(declaredArgs []coretypes.Symbol, call *CallExpr, offset int) bool {
 	res := false
-	for i, da := range declaredArgs {
+	for i := 0; i < len(call.args) && offset+i < len(declaredArgs); i++ {
+		da := declaredArgs[offset+i]
 		if declaredTypes := getTaggedTypes(da); len(declaredTypes) > 0 {
 			passedType := call.args[i].InferType()
 			if passedType != nil {
 				if !isTypeOneOf(declaredTypes, passedType) {
-					printParseWarning(call.args[i].Pos(), fmt.Sprintf("arg[%d] of %s must have type %s, got %s", i, call.Name(), typesString(declaredTypes), passedType.ToString(false)))
+					pos := call.args[i].Pos()
+					if pos.Filename == nil {
+						pos = call.Pos()
+					}
+					printParseWarning(pos, fmt.Sprintf("arg[%d] of %s must have type %s, got %s", i, call.Name(), typesString(declaredTypes), passedType.ToString(false)))
 					res = true
 				}
 			}
@@ -3736,23 +3776,57 @@ func reportWrongArity(expr *FnExpr, isMacro bool, call *CallExpr, pos coretypes.
 		passedArgsCount += 2
 	}
 	if v := selectArity(expr, passedArgsCount); v != nil {
-		return checkTypes(v.args, call)
+		declared := v.args
+		if v == expr.variadic && len(declared) > 0 {
+			declared = declared[:len(declared)-1]
+		}
+		offset := 0
+		if isMacro {
+			offset = 2
+		}
+		return checkTypesFrom(declared, call, offset)
 	}
 	printParseWarning(pos, fmt.Sprintf("Wrong number of args (%d) passed to %s", len(call.args), call.Name()))
 	return true
 }
 
-func checkArglist(arglist coretypes.Seq, passedArgsCount int) bool {
-	for !arglist.IsEmpty() {
-		if v, ok := arglist.First().(coretypes.Vec); ok {
-			if v.Count() == passedArgsCount ||
-				v.Count() >= 2 && v.Nth(v.Count()-2).Equals(SYMBOLS.amp) && passedArgsCount >= (v.Count()-2) {
-				return true
-			}
+func checkArglist(arglist coretypes.Seq, call *CallExpr) bool {
+	var variadic coretypes.Vec
+	for current := arglist; !current.IsEmpty(); current = current.Rest() {
+		v, ok := current.First().(coretypes.Vec)
+		if !ok {
+			continue
 		}
-		arglist = arglist.Rest()
+		isVariadic := v.Count() >= 2 && v.Nth(v.Count()-2).Equals(SYMBOLS.amp)
+		if isVariadic && variadic == nil && len(call.args) >= v.Count()-2 {
+			variadic = v
+		}
+		if v.Count() != len(call.args) || isVariadic {
+			continue
+		}
+		checkArglistTypes(v, call)
+		return true
+	}
+	if variadic != nil {
+		checkArglistTypes(variadic, call)
+		return true
 	}
 	return false
+}
+
+func checkArglistTypes(v coretypes.Vec, call *CallExpr) {
+	declared := make([]coretypes.Symbol, 0, v.Count())
+	for i := 0; i < v.Count(); i++ {
+		if v.At(i).Equals(SYMBOLS.amp) {
+			break
+		}
+		sym, _ := v.At(i).(coretypes.Symbol)
+		declared = append(declared, sym)
+	}
+	for len(declared) < len(call.args) {
+		declared = append(declared, coretypes.Symbol{})
+	}
+	checkTypes(declared, call)
 }
 
 func setMacroMeta(vr *Var) {
@@ -3904,6 +3978,8 @@ func checkCall(expr Expr, isMacro bool, call *CallExpr, pos coretypes.Position) 
 func parseList(obj coretypes.Object, ctx *ParseContext) Expr {
 	expanded := macroexpand1(obj.(coretypes.Seq), ctx)
 	if expanded != obj {
+		ctx.macroExpansionDepth++
+		defer func() { ctx.macroExpansionDepth-- }()
 		return Parse(expanded, ctx)
 	}
 	seq := obj.(coretypes.Seq)
@@ -3929,10 +4005,16 @@ func parseList(obj coretypes.Object, ctx *ParseContext) Expr {
 			if LINTER_MODE && corecollections.SeqCount(seq) < 4 && WARNINGS.ifWithoutElse {
 				printParseWarning(pos, "missing else branch")
 			}
+			cond := Parse(corecollections.Second(seq), ctx)
+			positive := Parse(corecollections.Third(seq), ctx)
+			var negative Expr = readerConstruction.LiteralExpr(NIL)
+			if corecollections.SeqCount(seq) >= 4 {
+				negative = Parse(corecollections.Fourth(seq), ctx)
+			}
 			return &IfExpr{
-				cond:     Parse(corecollections.Second(seq), ctx),
-				positive: Parse(corecollections.Third(seq), ctx),
-				negative: Parse(corecollections.Fourth(seq), ctx),
+				cond:     cond,
+				positive: positive,
+				negative: negative,
 				Position: pos,
 			}
 		case STR.fn_:
@@ -3987,7 +4069,7 @@ func parseList(obj coretypes.Object, ctx *ParseContext) Expr {
 			res := &DoExpr{
 				body:             parseBody(seq.Rest(), ctx),
 				Position:         pos,
-				isCreatedByMacro: isCreatedByMacro(seq),
+				isCreatedByMacro: isCreatedByMacroExpansion(seq, ctx),
 			}
 			if LINTER_MODE {
 				if len(res.body) == 0 {
@@ -4057,7 +4139,7 @@ func parseList(obj coretypes.Object, ctx *ParseContext) Expr {
 					if m := c.vr.GetMeta(); m != nil {
 						if ok, arglist := m.Get(KEYWORDS.arglist); ok {
 							if arglist, ok := arglist.(coretypes.Seq); ok {
-								if !checkArglist(arglist, len(res.args)) {
+								if !checkArglist(arglist, res) {
 									printParseWarning(pos, fmt.Sprintf("Wrong number of args (%d) passed to %s", len(res.args), res.Name()))
 								}
 							}
@@ -4166,7 +4248,8 @@ func parseSymbol(obj coretypes.Object, ctx *ParseContext) Expr {
 			return readerConstruction.SurrogateExpr(sym)
 		}
 		if !ctx.isUnknownCallableScope {
-			if ctx.linterBindings.GetBinding(sym) == nil {
+			generated := ctx.macroExpansionDepth > 0 && obj.GetInfo() == nil && strings.HasPrefix(sym.Name(), "G__")
+			if !generated && ctx.linterBindings.GetBinding(sym) == nil {
 				printParseError(GetPosition(obj), "Unable to resolve symbol: "+sym.ToString(false))
 			}
 		}
@@ -14362,6 +14445,9 @@ func (exInfo *ExInfo) Error() string {
 			pos = form.GetInfo().Pos()
 		}
 	}
+	if LINTER_MODE && pos.Filename == nil && exInfo.rt.LinterMacro != nil {
+		pos = exInfo.rt.LinterMacro.Pos()
+	}
 	prefix := "Exception"
 	if ok, pr := data.(coretypes.Map).Get(KEYWORDS._prefix); ok {
 		prefix = pr.ToString(false)
@@ -16081,8 +16167,7 @@ func (ns *Namespace) Intern(sym coretypes.Symbol) *Var {
 	if LINTER_MODE {
 		if LINTER_TYPES[nameKey] {
 			msg := fmt.Sprintf("Expecting var, but %s is a type", sym.Name())
-			pos := sym.GetInfo().Pos()
-			printParseWarning(pos, msg)
+			printParseWarning(GetPosition(sym), msg)
 		}
 	}
 	sym = sym.WithMeta(nil).(coretypes.Symbol)

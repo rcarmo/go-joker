@@ -1,2 +1,3 @@
 tests/linter/cond/input.clj:5:1: Parse warning: Empty cond
-tests/linter/cond/input.clj:6:7: Exception: cond requires an even number of forms
+tests/linter/cond/input.clj:6:1: Exception: cond requires an even number of forms
+tests/linter/cond/input.clj:8:1: Exception: cond requires an even number of forms

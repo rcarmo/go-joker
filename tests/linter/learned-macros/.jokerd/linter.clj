@@ -7,6 +7,8 @@
 (defmacro literal-subvec [idx]
   (subvec [1 2 3] (if (vector? idx) (first idx) idx) 2))
 
+(defmacro tagged-rest [x & ^Seq xs] x)
+
 (ns rum.core1)
 
 (defmacro defc1 [& params]
