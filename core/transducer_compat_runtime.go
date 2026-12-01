@@ -245,7 +245,7 @@ func reduceStepFastByName(rf coretypes.Callable, name string, acc, val coretypes
 	// Callers cache only across pure arithmetic; XForm checks after every callback.
 	if ai, ok := acc.(coretypes.Int); ok {
 		if vi, ok := val.(coretypes.Int); ok {
-			if n, ok := checkedReducerInt(name, ai.I, vi.I); ok {
+			if n, ok := checkedReducerInt(hotReducerNameKind(name), ai.I, vi.I); ok {
 				return coretypes.Int{I: n}
 			}
 			switch name {

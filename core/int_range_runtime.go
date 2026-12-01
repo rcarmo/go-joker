@@ -139,24 +139,36 @@ func (r *IntRange) contains(i int) bool {
 	return (r.step > 0 && i < r.end) || (r.step < 0 && i > r.end)
 }
 
-func checkedReducerInt(name string, a, b int) (int, bool) {
-	switch name {
-	case "procAdd":
+type hotReducerKind byte
+
+const (
+	hotReducerNone hotReducerKind = iota
+	hotReducerAdd
+	hotReducerMultiply
+	hotReducerMax
+	hotReducerMin
+	hotReducerUncheckedAdd
+	hotReducerUncheckedMultiply
+)
+
+func checkedReducerInt(kind hotReducerKind, a, b int) (int, bool) {
+	switch kind {
+	case hotReducerAdd:
 		v := a + b
 		return v, !((b > 0 && v < a) || (b < 0 && v > a))
-	case "procMultiply":
+	case hotReducerMultiply:
 		v := a * b
 		return v, a == 0 || ((a != -1 || b != coretypes.MinInt) && (b != -1 || a != coretypes.MinInt) && v/a == b)
-	case "procunchecked-add", "procunchecked-add-int":
+	case hotReducerUncheckedAdd:
 		return a + b, true
-	case "procunchecked-multiply", "procunchecked-multiply-int":
+	case hotReducerUncheckedMultiply:
 		return a * b, true
-	case "procMax":
+	case hotReducerMax:
 		if a > b {
 			return a, true
 		}
 		return b, true
-	case "procMin":
+	case hotReducerMin:
 		if a < b {
 			return a, true
 		}
@@ -165,14 +177,14 @@ func checkedReducerInt(name string, a, b int) (int, bool) {
 	return 0, false
 }
 func checkedSquare(v coretypes.Int) coretypes.Object {
-	if n, ok := checkedReducerInt("procMultiply", v.I, v.I); ok {
+	if n, ok := checkedReducerInt(hotReducerMultiply, v.I, v.I); ok {
 		return coretypes.Int{I: n}
 	}
 	return coretypes.IntOps{}.Multiply(v, v)
 }
 
 func (r *IntRange) reduceFast(f coretypes.Callable) (coretypes.Object, bool) {
-	if hotReducerName(f) == "" {
+	if hotReducerFor(f) == hotReducerNone {
 		return nil, false
 	}
 	tail := *r
@@ -183,14 +195,15 @@ func (r *IntRange) reduceInitFast(f coretypes.Callable, init coretypes.Object) (
 	if result, ok := r.reduceMapAssocFast(f, init); ok {
 		return result, true
 	}
-	name := hotReducerName(f)
-	if name == "" {
+	kind := hotReducerFor(f)
+	if kind == hotReducerNone {
 		return nil, false
 	}
+	name := hotReducerKindName(kind)
 	if initial, ok := init.(coretypes.Int); ok {
 		acc := initial.I
 		for i := r.start; r.contains(i); i = r.nextOrEnd(i) {
-			if next, ok := checkedReducerInt(name, acc, i); ok {
+			if next, ok := checkedReducerInt(kind, acc, i); ok {
 				acc = next
 				continue
 			}
@@ -519,21 +532,60 @@ func coreDependenciesUnchanged(deps []*Var) bool {
 	}
 	return true
 }
-func hotReducerName(f coretypes.Callable) string {
+func hotReducerFor(f coretypes.Callable) hotReducerKind {
 	switch c := f.(type) {
 	case *Fn:
 		if name := builtinReducerNames[c]; name != "" && coreDependenciesUnchanged(builtinReducerDeps[c]) {
-			return name
+			return hotReducerNameKind(name)
 		}
 	case Proc:
 		if canonicalCoreProc(c) {
-			switch c.Name {
-			case "procAdd", "procMultiply", "procMax", "procMin", "procunchecked-add", "procunchecked-add-int", "procunchecked-multiply", "procunchecked-multiply-int":
-				return c.Name
-			}
+			return hotReducerNameKind(c.Name)
 		}
 	}
-	return ""
+	return hotReducerNone
+}
+
+func hotReducerName(f coretypes.Callable) string {
+	return hotReducerKindName(hotReducerFor(f))
+}
+
+func hotReducerNameKind(name string) hotReducerKind {
+	switch name {
+	case "procAdd":
+		return hotReducerAdd
+	case "procMultiply":
+		return hotReducerMultiply
+	case "procMax":
+		return hotReducerMax
+	case "procMin":
+		return hotReducerMin
+	case "procunchecked-add", "procunchecked-add-int":
+		return hotReducerUncheckedAdd
+	case "procunchecked-multiply", "procunchecked-multiply-int":
+		return hotReducerUncheckedMultiply
+	default:
+		return hotReducerNone
+	}
+}
+
+func hotReducerKindName(kind hotReducerKind) string {
+	switch kind {
+	case hotReducerAdd:
+		return "procAdd"
+	case hotReducerMultiply:
+		return "procMultiply"
+	case hotReducerMax:
+		return "procMax"
+	case hotReducerMin:
+		return "procMin"
+	case hotReducerUncheckedAdd:
+		return "procunchecked-add"
+	case hotReducerUncheckedMultiply:
+		return "procunchecked-multiply"
+	default:
+		return ""
+	}
 }
 func hotReducerSymbol(sym string) string {
 	switch sym {
