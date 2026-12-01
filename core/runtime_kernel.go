@@ -14637,8 +14637,6 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 					}
 				}
 				RT.pushFrame()
-				prevActiveFn := activeFn
-				activeFn = fn
 				for {
 					childEnv := LocalEnv{bindings: args, parent: fn.env}
 					if fn.env != nil {
@@ -14649,7 +14647,6 @@ func (fn *Fn) Call(args []coretypes.Object) coretypes.Object {
 						args = tc.args
 						continue
 					}
-					activeFn = prevActiveFn
 					RT.popFrame()
 					return result
 				}

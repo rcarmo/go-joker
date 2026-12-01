@@ -33,10 +33,6 @@ func (tc *TailCall) WithInfo(*coretypes.ObjectInfo) coretypes.Object { return tc
 func (tc *TailCall) GetType() *coretypes.Type                        { return TYPE.Fn }
 func (tc *TailCall) Hash() uint32                                    { return 0 }
 
-// activeFn tracks the currently executing Fn for TCO detection.
-// This is stored on the Runtime (single-threaded evaluator).
-var activeFn *Fn
-
 // evalBodyTCO evaluates a body and, for the last expression, checks
 // if it's a self-call in tail position. If so, returns a *TailCall
 // instead of actually calling.
