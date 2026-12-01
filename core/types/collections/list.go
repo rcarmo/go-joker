@@ -47,6 +47,9 @@ func NewListFrom(objs ...coretypes.Object) *List {
 }
 
 func (list *List) WithInfo(info *coretypes.ObjectInfo) coretypes.Object {
+	if list.IsEmpty() {
+		return list
+	}
 	list.Info = info
 	return list
 }
@@ -74,6 +77,9 @@ func (seq *List) Pprint(w io.Writer, indent int) int {
 }
 
 func (seq *List) Format(w io.Writer, indent int) int {
+	if coretypes.RuntimeFormatSeq != nil {
+		return coretypes.RuntimeFormatSeq(seq, w, indent)
+	}
 	return pprintSeq(seq, w, indent)
 }
 

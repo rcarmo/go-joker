@@ -65,11 +65,12 @@ type Char struct {
 
 func MakeChar(r rune) Char { return Char{Ch: r} }
 
-func (c Char) ToString(escape bool) string   { return corestr.CharString(c.Ch, escape) }
-func (c Char) Equals(other interface{}) bool { o, ok := other.(Char); return ok && c.Ch == o.Ch }
-func (c Char) GetType() *Type                { return RuntimeTypes.Char }
-func (c Char) Native() interface{}           { return c.Ch }
-func (c Char) Hash() uint32                  { h := hashutil.New32(); h.Write([]byte(string(c.Ch))); return h.Sum32() }
+func (c Char) WithInfo(info *ObjectInfo) Object { c.Info = info; return c }
+func (c Char) ToString(escape bool) string      { return corestr.CharString(c.Ch, escape) }
+func (c Char) Equals(other interface{}) bool    { o, ok := other.(Char); return ok && c.Ch == o.Ch }
+func (c Char) GetType() *Type                   { return RuntimeTypes.Char }
+func (c Char) Native() interface{}              { return c.Ch }
+func (c Char) Hash() uint32                     { h := hashutil.New32(); h.Write([]byte(string(c.Ch))); return h.Sum32() }
 func (c Char) Compare(other Object) int {
 	c2 := other.(Char)
 	if c.Ch < c2.Ch {

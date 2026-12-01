@@ -79,6 +79,10 @@ func MakeBigInt(b *big.Int) *BigInt       { return &BigInt{B: b} }
 func MakeRatio(r *big.Rat) *Ratio         { return &Ratio{R: r} }
 func MakeBigFloat(b *big.Float) *BigFloat { return &BigFloat{B: b} }
 
+func (bi *BigInt) WithInfo(info *ObjectInfo) Object   { bi.Info = info; return bi }
+func (bf *BigFloat) WithInfo(info *ObjectInfo) Object { bf.Info = info; return bf }
+func (rat *Ratio) WithInfo(info *ObjectInfo) Object   { rat.Info = info; return rat }
+
 func MakeBigFloatWithOrig(s, orig string) (*BigFloat, bool) {
 	prec := numerical.ComputeFloatPrecision(s)
 	f := new(big.Float)

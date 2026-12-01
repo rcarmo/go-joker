@@ -17,10 +17,11 @@ type Boolean struct {
 
 func MakeBoolean(b bool) Boolean { return Boolean{B: b} }
 
-func (b Boolean) ToString(escape bool) string   { return fmt.Sprintf("%t", b.B) }
-func (b Boolean) Equals(other interface{}) bool { o, ok := other.(Boolean); return ok && b.B == o.B }
-func (b Boolean) GetType() *Type                { return RuntimeTypes.Boolean }
-func (b Boolean) Native() interface{}           { return b.B }
+func (b Boolean) WithInfo(info *ObjectInfo) Object { b.Info = info; return b }
+func (b Boolean) ToString(escape bool) string      { return fmt.Sprintf("%t", b.B) }
+func (b Boolean) Equals(other interface{}) bool    { o, ok := other.(Boolean); return ok && b.B == o.B }
+func (b Boolean) GetType() *Type                   { return RuntimeTypes.Boolean }
+func (b Boolean) Native() interface{}              { return b.B }
 func (b Boolean) Hash() uint32 {
 	h := hashutil.New32()
 	bs := []byte{0}
@@ -92,11 +93,12 @@ type Time struct {
 
 func MakeTime(t time.Time) Time { return Time{T: t} }
 
-func (t Time) ToString(escape bool) string   { return t.T.String() }
-func (t Time) Equals(other interface{}) bool { o, ok := other.(Time); return ok && t.T.Equal(o.T) }
-func (t Time) GetType() *Type                { return RuntimeTypes.Time }
-func (t Time) Native() interface{}           { return t.T }
-func (t Time) Hash() uint32                  { return hashutil.GobEncoder(t.T) }
+func (t Time) WithInfo(info *ObjectInfo) Object { t.Info = info; return t }
+func (t Time) ToString(escape bool) string      { return t.T.String() }
+func (t Time) Equals(other interface{}) bool    { o, ok := other.(Time); return ok && t.T.Equal(o.T) }
+func (t Time) GetType() *Type                   { return RuntimeTypes.Time }
+func (t Time) Native() interface{}              { return t.T }
+func (t Time) Hash() uint32                     { return hashutil.GobEncoder(t.T) }
 func (t Time) Compare(other Object) int {
 	t2 := other.(Time)
 	if t.T.Equal(t2.T) {

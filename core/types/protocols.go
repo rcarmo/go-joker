@@ -58,6 +58,7 @@ var RuntimeError func(string) any
 var RuntimePanicArityMinMax func(n, min, max int)
 var RuntimePprintObject func(obj Object, indent int, w io.Writer) int
 var RuntimeFormatObject func(obj Object, indent int, w io.Writer) int
+var RuntimeFormatSeq func(seq Seq, w io.Writer, indent int) int
 var RuntimeMaybeNewLine func(w io.Writer, obj, nextObj Object, baseIndent, currentIndent int) int
 var RuntimeWriteIndent func(w io.Writer, n int)
 var RuntimeIsComment func(obj Object) bool

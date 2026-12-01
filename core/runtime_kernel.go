@@ -4179,6 +4179,8 @@ func Parse(obj coretypes.Object, ctx *ParseContext) Expr {
 	var res Expr
 	canHaveMeta := false
 	switch v := obj.(type) {
+	case *sourcedNumber:
+		res = &LiteralExpr{Position: GetPosition(obj), obj: v.Number}
 	case Nil:
 		res = readerConstruction.LiteralExpr(obj)
 	case coretypes.Vec:
@@ -4297,15 +4299,56 @@ func MakeReadError(reader *Reader, msg string) ReadError {
 	return readerConstruction.ReadError(reader, msg)
 }
 
+type sourcedNumber struct {
+	coretypes.Number
+	info *coretypes.ObjectInfo
+	text string
+}
+
+func (n *sourcedNumber) GetInfo() *coretypes.ObjectInfo { return n.info }
+func (n *sourcedNumber) Equals(other interface{}) bool {
+	if sourced, ok := other.(*sourcedNumber); ok {
+		other = sourced.Number
+	}
+	return n.Number.Equals(other)
+}
+func (n *sourcedNumber) WithInfo(info *coretypes.ObjectInfo) coretypes.Object {
+	return &sourcedNumber{Number: n.Number, info: info, text: n.text}
+}
+func (n *sourcedNumber) SourceObject() coretypes.Object { return n.Number }
+func (n *sourcedNumber) Format(w io.Writer, indent int) int {
+	s := n.text
+	if s == "" {
+		s = n.Number.ToString(true)
+	}
+	fmt.Fprint(w, s)
+	return indent + utf8.RuneCountInString(s)
+}
+
 func makeReadObject(reader *Reader, obj coretypes.Object) coretypes.Object {
 	p := popPos(reader)
-	return coretypes.WithInfo(obj, &coretypes.ObjectInfo{Position: coretypes.Position{
+	info := &coretypes.ObjectInfo{Position: coretypes.Position{
 		StartColumn: p.Column,
 		StartLine:   p.Line,
 		EndLine:     reader.Line(),
 		EndColumn:   reader.Column(),
 		Filename:    reader.filename,
-	}})
+	}}
+	var positioned coretypes.Object
+	if list, ok := obj.(*corecollections.List); FORMAT_MODE && ok && list.IsEmpty() {
+		copy := *list
+		copy.Info = info
+		positioned = &copy
+	} else {
+		positioned = coretypes.WithInfo(obj, info)
+	}
+	if positioned.GetInfo() != nil || !FORMAT_MODE {
+		return positioned
+	}
+	if number, ok := obj.(coretypes.Number); ok {
+		return &sourcedNumber{Number: number, info: info}
+	}
+	return obj
 }
 
 func MakeReadObject(reader *Reader, obj coretypes.Object) coretypes.Object {
@@ -4366,7 +4409,15 @@ func eatWhitespace(reader *Reader) {
 			r = reader.Get()
 			continue
 		}
-		if r == ';' || r == '#' && corereader.ShouldSkipReaderComment(FORMAT_MODE, r, reader.Peek()) {
+		if r == ';' {
+			if FORMAT_MODE {
+				reader.Unget()
+				break
+			}
+			r = corereader.SkipLine(reader, r)
+			continue
+		}
+		if r == '#' && corereader.ShouldSkipReaderComment(FORMAT_MODE, r, reader.Peek()) {
 			r = corereader.SkipLine(reader, r)
 			continue
 		}
@@ -4453,18 +4504,25 @@ func scanFloat(str string, reader *Reader) coretypes.Object {
 }
 
 func numberFromToken(reader *Reader, token corereader.NumberToken) coretypes.Object {
+	var obj coretypes.Object
 	switch token.Kind {
 	case corereader.NumberTokenRatio:
-		return scanRatio(token.Digits, reader)
+		obj = scanRatio(token.Digits, reader)
 	case corereader.NumberTokenBigInt:
-		return scanBigInt(token.Original, token.Digits, token.Base, reader)
+		obj = scanBigInt(token.Original, token.Digits, token.Base, reader)
 	case corereader.NumberTokenBigFloat:
-		return scanBigFloat(token.Original, token.Digits, reader)
+		obj = scanBigFloat(token.Original, token.Digits, reader)
 	case corereader.NumberTokenFloat:
-		return scanFloat(token.Digits, reader)
+		obj = scanFloat(token.Digits, reader)
 	default:
-		return scanInt(token.Original, token.Digits, token.Base, reader)
+		obj = scanInt(token.Original, token.Digits, token.Base, reader)
 	}
+	if FORMAT_MODE {
+		if sourced, ok := obj.(*sourcedNumber); ok {
+			sourced.text = token.Original
+		}
+	}
+	return obj
 }
 
 func readNumber(reader *Reader) coretypes.Object {
@@ -4905,6 +4963,11 @@ func readArgSymbol(reader *Reader) coretypes.Object {
 		return MakeReadObject(reader, registerArg(-1))
 	}
 	switch n := obj.(type) {
+	case *sourcedNumber:
+		if i, ok := n.Number.(coretypes.Int); ok {
+			return MakeReadObject(reader, registerArg(i.I))
+		}
+		panic(MakeReadError(reader, "Arg literal must be %, %& or %integer"))
 	case coretypes.Int:
 		return MakeReadObject(reader, registerArg(n.I))
 	default:
@@ -4927,7 +4990,7 @@ func isSelfEvaluating(obj coretypes.Object) bool {
 func isCall(obj coretypes.Object, name coretypes.Symbol) bool {
 	switch seq := obj.(type) {
 	case coretypes.Seq:
-		return seq.First().Equals(name)
+		return !seq.IsEmpty() && seq.First().Equals(name)
 	default:
 		return false
 	}
@@ -5022,7 +5085,10 @@ func handleNoReaderErrorValue(reader *Reader, s coretypes.Symbol, value coretype
 	case corereader.MissingTaggedReaderReturnValue:
 		return value
 	case corereader.MissingTaggedReaderWarnAndReturnValue:
-		printReadWarning(reader, msg)
+		pos := GetPosition(s)
+		pos.StartLine = pos.EndLine
+		pos.StartColumn = pos.EndColumn
+		printError(pos, "Read warning: "+msg)
 		return value
 	default:
 		panic(MakeReadError(reader, msg))
@@ -14205,6 +14271,7 @@ func init() {
 	coretypes.RuntimePanicArityMinMax = PanicArityMinMax
 	coretypes.RuntimePprintObject = corert.PprintObject
 	coretypes.RuntimeFormatObject = corert.FormatObject
+	coretypes.RuntimeFormatSeq = formatSeq
 	coretypes.RuntimeMaybeNewLine = corert.MaybeNewLine
 	coretypes.RuntimeWriteIndent = corert.WriteIndent
 	coretypes.RuntimeIsComment = corert.IsComment
@@ -15524,6 +15591,10 @@ func sortRequire(seq coretypes.Seq) coretypes.Seq {
 }
 
 func formatSeqEx(seq coretypes.Seq, w io.Writer, indent int, formatAsDef bool) int {
+	if seq.IsEmpty() {
+		fmt.Fprint(w, "()")
+		return indent + 2
+	}
 	if info := seq.GetInfo(); info != nil {
 		if info.Prefix == "#?" || info.Prefix == "#?@" {
 			return formatSeqSimple(seq, w, indent)
@@ -15577,12 +15648,16 @@ func formatSeqEx(seq coretypes.Seq, w io.Writer, indent int, formatAsDef bool) i
 		if v, ok := seq.First().(coretypes.Vec); ok {
 			fmt.Fprint(w, " ")
 			i = formatBindings(v, w, i+1)
+			obj = v
+			prevObj = v
 			seq = seq.Rest()
 		}
 	} else if obj.Equals(SYMBOLS.letfn) {
 		if v, ok := seq.First().(coretypes.Vec); ok {
 			fmt.Fprint(w, " ")
 			i = formatVectorVertically(v, w, i+1)
+			obj = v
+			prevObj = v
 			seq = seq.Rest()
 		}
 	} else if isDoIndent(obj) {

@@ -2248,6 +2248,26 @@ func TestReaderConstructionContractMetadataTaggedReadersAndConditionals(t *testi
 	}
 }
 
+func TestEmptyListIdentityAndSyntaxQuote(t *testing.T) {
+	oldFormatMode := FORMAT_MODE
+	FORMAT_MODE = false
+	defer func() { FORMAT_MODE = oldFormatMode }()
+
+	obj, err := TryRead(NewReader(strings.NewReader(`()`), "<empty-list-contract>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if obj != corecollections.EmptyList {
+		t.Fatalf("ordinary read produced %p, want empty-list singleton %p", obj, corecollections.EmptyList)
+	}
+	if got := evalTestScript(t, "(str `())"); !got.Equals(coretypes.MakeString("()")) {
+		t.Fatalf("syntax-quoted empty list = %s, want ()", got.ToString(true))
+	}
+	if got := evalTestScript(t, "(str `(1 ()))"); !got.Equals(coretypes.MakeString("(1 ())")) {
+		t.Fatalf("nested empty list = %s, want (1 ())", got.ToString(true))
+	}
+}
+
 func TestTaggedReadersAreConcurrent(t *testing.T) {
 	forms := []string{
 		`#inst "2026-07-10T12:34:56Z"`,

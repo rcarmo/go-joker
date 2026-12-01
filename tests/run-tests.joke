@@ -19,8 +19,7 @@
       test-dirs (->> (joker.os/ls root-dir)
                      (filter :dir?)
                      (map :name))
-      pwd (get (joker.os/env) "PWD")
-      exe (str pwd "/joker")]
+      exe (get (joker.os/env) "CLI_BIN")]
   (doseq [test-dir test-dirs]
     (let [dir (str root-dir "/" test-dir "/")
           filename (if (joker.os/exists? (str dir "input.clj"))

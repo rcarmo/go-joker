@@ -11,12 +11,14 @@
 
 (defn test-flags
   [out description flags expected]
-  (let [pwd (get (joker.os/env) "PWD")
-        flag-parts (joker.string/split flags #"\s+")
-        stdin? (some #(= "<" %) flag-parts)
-        cmd (str pwd "/joker")
+  (let [flag-parts (joker.string/split flags #"\s+")
+        redirect-index (first (keep-indexed #(when (= "<" %2) %1) flag-parts))
+        stdin? (some? redirect-index)
+        cmd (get (joker.os/env) "CLI_BIN")
         output (if stdin?
-                 (out (joker.os/sh "sh" "-c" (str cmd " " flags)))
+                 (out (joker.os/exec cmd
+                                      {:args (vec (take redirect-index flag-parts))
+                                       :stdin (slurp (nth flag-parts (inc redirect-index)))}))
                  (out (apply (partial joker.os/sh cmd) flag-parts)))
         output (clean output)]
     (when-not (= output expected)

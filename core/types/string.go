@@ -18,6 +18,8 @@ var StringIndexError func(string) any
 
 func MakeString(s string) String { return String{S: s} }
 
+func (s String) WithInfo(info *ObjectInfo) Object { s.Info = info; return s }
+
 func (s String) ToString(escape bool) string {
 	if escape {
 		return corestr.EscapeString(s.S)
