@@ -21,6 +21,8 @@ func (p Pool) Intern(s string) *string {
 	if ss = p[s]; ss != nil {
 		return ss
 	}
-	p[s] = &s
-	return &s
+	boxed := new(string)
+	*boxed = s
+	p[s] = boxed
+	return boxed
 }
