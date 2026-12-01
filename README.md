@@ -131,7 +131,7 @@ The [execution-tier audit](docs/EXECUTION_TIER_AUDIT.md) documents numeric promo
 The module's consumer floor is Go 1.25.0. Development and CI pin Go 1.27.3 in `go.mod`, the Makefile, and CI. To install the module:
 
 ```sh
-go get github.com/rcarmo/go-joker/v42@v42.12.6
+go get github.com/rcarmo/go-joker/v42@v42.13.0
 ```
 
 Package imports include the major version, for example:
@@ -143,7 +143,7 @@ import "github.com/rcarmo/go-joker/v42/core"
 To install the CLI:
 
 ```sh
-go install github.com/rcarmo/go-joker/v42/cmd/joker@v42.12.6
+go install github.com/rcarmo/go-joker/v42/cmd/joker@v42.13.0
 ```
 
 `v42.11.3` is the first v42 release with a valid Go module path. Existing Go consumers must add `/v42` to their imports and run `go mod tidy`. Earlier v42 tags lacked this suffix and cannot be selected as module versions; those tags remain unchanged. Repository and source URLs still use `github.com/rcarmo/go-joker`.
@@ -257,10 +257,10 @@ tests/benchmark_ci_check.sh "$TMPDIR/bench-results.txt"
 
 ## Upstream
 
-Based on the original Joker v1.7.2 codebase plus selected upstream feature ports. This fork is v42.12.6.
-Release notes: [`docs/RELEASE_NOTES_v42.12.6.md`](docs/RELEASE_NOTES_v42.12.6.md).
+Based on the original Joker v1.7.2 codebase plus selected upstream feature ports. This fork is v42.13.0.
+Release notes: [`docs/RELEASE_NOTES_v42.13.0.md`](docs/RELEASE_NOTES_v42.13.0.md).
 Historical audit: [`docs/AUDIT_REPORT_2026-07-09.md`](docs/AUDIT_REPORT_2026-07-09.md).
-Current v42.12.6 runtime audit: [`docs/RUNTIME_AUDIT_2026-11-03.md`](docs/RUNTIME_AUDIT_2026-11-03.md).
+Previous v42.12.6 runtime audit: [`docs/RUNTIME_AUDIT_2026-11-03.md`](docs/RUNTIME_AUDIT_2026-11-03.md).
 Additional validation: [`docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md`](docs/PUBLIC_TYPES_VALIDATION_2026-11-02.md), [`docs/FFI_VALIDATION_2026-10-05.md`](docs/FFI_VALIDATION_2026-10-05.md), and [`docs/GO_TEST_PROFILING_2026-10-05.md`](docs/GO_TEST_PROFILING_2026-10-05.md).
 Original README preserved as [`docs/archive/ORIGINAL_README.md`](docs/archive/ORIGINAL_README.md).
 
