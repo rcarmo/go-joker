@@ -15138,6 +15138,7 @@ type (
 		CoreNamespace *Namespace
 		stdout        *Var
 		stdin         *Var
+		defaultStdin  coretypes.Object
 		stderr        *Var
 		printReadably *Var
 		file          *Var
@@ -15174,7 +15175,8 @@ func (env *Env) SetClassPath(cp string) {
 }
 
 func (env *Env) InitEnv(stdin io.Reader, stdout, stderr io.Writer, args []string) {
-	env.stdin.Value = corert.MakeBufferedReader(stdin)
+	env.defaultStdin = corert.MakeBufferedReader(stdin)
+	env.stdin.Value = env.defaultStdin
 	env.stdout.Value = corert.MakeIOWriter(stdout)
 	env.stderr.Value = corert.MakeIOWriter(stderr)
 	if vr := env.CoreNamespace.Resolve("constantly"); vr != nil {
@@ -15206,7 +15208,10 @@ func (env *Env) SetFilename(obj coretypes.Object) {
 }
 
 func (env *Env) IsStdIn(obj coretypes.Object) bool {
-	return env.stdin.Value == obj
+	if env.defaultStdin == nil {
+		return obj == nil
+	}
+	return env.defaultStdin == obj
 }
 
 func (env *Env) CurrentNamespace() *Namespace {

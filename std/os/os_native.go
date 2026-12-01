@@ -111,14 +111,16 @@ func parseExecOpts(opts coretypes.Map) (dir string, args []string, stdin io.Read
 		}
 	}
 	if ok, stdinObj := opts.Get(coretypes.MakeKeyword(STRINGS.Intern, "stdin")); ok {
-		// Check if the intent was to pipe stdin into the program being called and
-		// use Stdin directly rather than GLOBAL_ENV.stdin.Value, which is a buffered wrapper.
-		// TODO: this won't work correctly if GLOBAL_ENV.stdin is bound to something other than Stdin
+		// Use raw Stdin for the default *in* wrapper, so buffered reader state
+		// cannot hide bytes when stdin is redirected to the child process.
 		if GLOBAL_ENV.IsStdIn(stdinObj) {
 			stdin = Stdin
 		} else {
 			switch s := stdinObj.(type) {
+			case nil:
 			case Nil:
+			case *corert.BufferedReader:
+				stdin = s
 			case *corert.IOReader:
 				stdin = s.Reader
 			case io.Reader:
@@ -126,7 +128,7 @@ func parseExecOpts(opts coretypes.Map) (dir string, args []string, stdin io.Read
 			case coretypes.String:
 				stdin = strings.NewReader(s.S)
 			default:
-				panic(RT.NewError("stdin option must be either an IOReader or a string, got " + stdinObj.GetType().ToString(false)))
+				panic(RT.NewError("stdin option must be a reader or a string, got " + stdinObj.GetType().ToString(false)))
 			}
 		}
 	}
