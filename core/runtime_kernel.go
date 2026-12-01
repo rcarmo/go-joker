@@ -85,9 +85,23 @@ func rethrowIRLanguageFailure(failure interface{}) {
 	}
 	// Numeric primitives currently use this string panic for zero divisors.
 	// Other executor failures still need a typed unsupported/error protocol.
-	if message, ok := failure.(string); ok && message == "Division by zero" {
+	if isZeroDivisorPanic(failure) {
 		panic(failure)
 	}
+}
+
+func isZeroDivisorPanic(failure any) bool {
+	message, ok := failure.(string)
+	return ok && message == "Division by zero"
+}
+
+// Translate the numeric panic at the language's error boundary, after IR has
+// had a chance to recognize the original no-retry signal.
+func normalizeEvalPanic(failure any) any {
+	if isZeroDivisorPanic(failure) {
+		return RT.NewError("Division by zero")
+	}
+	return failure
 }
 
 func Eval(expr Expr, env *LocalEnv) coretypes.Object {
@@ -762,7 +776,7 @@ func (expr *TryExpr) Eval(env *LocalEnv) (obj coretypes.Object) {
 			}
 		}()
 		if r := recover(); r != nil {
-			switch r := r.(type) {
+			switch r := normalizeEvalPanic(r).(type) {
 			case coretypes.Error:
 				for _, catchExpr := range expr.catches {
 					if coretypes.IsInstance(catchExpr.excType, r) {
@@ -976,6 +990,7 @@ func (expr *MacroCallExpr) Name() string {
 func TryEval(expr Expr) (obj coretypes.Object, err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			r = normalizeEvalPanic(r)
 			switch r.(type) {
 			case *corert.EvalError:
 				err = r.(error)

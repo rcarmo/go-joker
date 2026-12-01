@@ -5263,6 +5263,31 @@ func TestAuditCallbackErrorCatchTypePreserved(t *testing.T) {
 	requireKeyword(t, result, ":caught")
 }
 
+func TestAuditZeroDivisorIsCatchableWithoutInvalidatingIR(t *testing.T) {
+	_, err := TryEval(compileTestExpr(t, `(/ 1 0)`))
+	if evalErr, ok := err.(*corert.EvalError); !ok || !evalErr.Message().Equals(coretypes.MakeString("Division by zero")) {
+		t.Fatalf("TryEval division error = %T %v", err, err)
+	}
+
+	for _, typed := range []string{"on", "off"} {
+		t.Run(typed, func(t *testing.T) {
+			t.Setenv("JOKER_IR_TYPED", typed)
+			expr := compileTestExpr(t, `(try (loop [i 0 divisor 0]
+			  (if (< i 1) (recur (inc i) divisor) (/ i divisor)))
+			  (catch Error e :caught))`).(*TryExpr)
+			loop := expr.body[0].(*LoopExpr)
+			prog := irGetCached(loop)
+			if prog == nil {
+				t.Fatal("IR required")
+			}
+			requireKeyword(t, Eval(expr, nil), ":caught")
+			if irGetCached(loop) != prog || prog.typedFailed.Load() {
+				t.Fatal("division error was treated as a speculative execution failure")
+			}
+		})
+	}
+}
+
 func TestAuditNumericTypeErrorDoesNotReplayPriorCallback(t *testing.T) {
 	evalTestScript(t, `(def audit-prior-count (atom 0))`)
 	expr := compileTestExpr(t, `(let [touch (fn [x] (swap! audit-prior-count inc))] (loop [i 0 bad "oops"] (if (< i 1) (recur (touch i) bad) (+ bad 1))))`)
