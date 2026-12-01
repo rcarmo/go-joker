@@ -6118,6 +6118,10 @@ func TestReleaseMissingIfElseReturnsNil(t *testing.T) {
 	}
 }
 
+func TestExplicitIfBranchesPreserveParseOrder(t *testing.T) {
+	requireKeyword(t, evalTestScript(t, `(if (def release-if-order-flag true) :then release-if-order-flag)`), "then")
+}
+
 func TestReleaseStrPreservesNestedCollectionReadability(t *testing.T) {
 	got := evalTestScript(t, `(str (sort {:name "Joe Black"}))`)
 	if got.ToString(false) != "([:name \"Joe Black\"])" {

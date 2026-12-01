@@ -2,3 +2,6 @@
 (require '[rum.core1 :as rum1])
 
 (rum/defc Foo < rum/static [{:keys [bar/foo]}] [:div (str foo)])
+
+(rum/literal-subvec 1)
+(rum/literal-subvec [0])
