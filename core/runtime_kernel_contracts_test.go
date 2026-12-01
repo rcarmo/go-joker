@@ -267,6 +267,17 @@ func TestCollectionConstructorsBuildExpectedValues(t *testing.T) {
 	}
 }
 
+func TestEmptyMapIsNotLanguageNil(t *testing.T) {
+	for _, empty := range []coretypes.Map{corecollections.EmptyArrayMap(), corecollections.EmptyHashMap} {
+		if empty.Equals(NIL) || NIL.Equals(empty) || !coretypes.IsInstance(TYPE.Map, empty) {
+			t.Fatalf("%T must be a map distinct from nil", empty)
+		}
+	}
+	requireBool(t, evalTestScript(t, `(and (map? {}) (not (nil? {})) (not (= {} nil))
+	  (= :map (get {nil :nil {} :map} {})) (= :nil (get {{} :map nil :nil} nil))
+	  (= :ok (let [{} {}] :ok)))`), true)
+}
+
 func TestReaderConstructionCallSitesUseAdapter(t *testing.T) {
 	direct := regexp.MustCompile(`(^|[^.])\b(NewReader|TryRead|Read|NewLiteralExpr|NewSurrogateExpr)\(|&(VectorExpr|MapExpr|SetExpr)\b`)
 	allowed := map[string]bool{

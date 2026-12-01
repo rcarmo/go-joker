@@ -68,7 +68,15 @@ func MapEquals(m coretypes.Map, other interface{}) bool {
 		return true
 	}
 	otherMap, ok := other.(coretypes.Map)
-	if !ok || m.Count() != otherMap.Count() {
+	if !ok {
+		return false
+	}
+	count, otherCount := m.Count(), otherMap.Count()
+	if count != otherCount {
+		return false
+	}
+	// Language nil implements Map so assoc works on it, but it is not an empty map.
+	if count == 0 && coretypes.RuntimeNil != nil && coretypes.RuntimeNil.Equals(otherMap) {
 		return false
 	}
 	if am, ok := m.(ArrayBackedMap[coretypes.Object]); ok {
@@ -87,8 +95,8 @@ func MapEquals(m coretypes.Map, other interface{}) bool {
 		return true
 	}
 	return EqualMaps(
-		m.Count(),
-		otherMap.Count(),
+		count,
+		otherCount,
 		func(yield func(Pair[coretypes.Object, coretypes.Object]) bool) {
 			for iter := m.Iter(); iter.HasNext(); {
 				p := iter.Next()
