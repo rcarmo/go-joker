@@ -140,7 +140,7 @@ func pipelineEligible(expr Expr, env *LocalEnv) bool {
 }
 
 func evalReducePipelineFast(expr *CallExpr, env *LocalEnv) (coretypes.Object, bool) {
-	if !callableName(expr.callable, "reduce") || (len(expr.args) != 2 && len(expr.args) != 3) {
+	if (len(expr.args) != 2 && len(expr.args) != 3) || !callableName(expr.callable, "reduce") {
 		return nil, false
 	}
 
@@ -400,7 +400,7 @@ func isSquareFnExpr(fn *FnExpr) bool {
 
 func callableName(expr Expr, name string) bool {
 	vref, ok := expr.(*VarRefExpr)
-	return ok && canonicalCoreCallable(name, vref.vr.Value)
+	return ok && canonicalCoreVar(vref.vr, name)
 }
 
 func evalRangeArgs(args []Expr, env *LocalEnv) (start, end, step int, ok bool) {

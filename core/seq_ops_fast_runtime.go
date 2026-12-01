@@ -229,16 +229,18 @@ func maybeOverrideSeqOps() {
 	if mapVr == nil || filterVr == nil || takeVr == nil {
 		return
 	}
+	if !canonicalCoreVar(mapVr, "map") || !canonicalCoreVar(filterVr, "filter") || !canonicalCoreVar(takeVr, "take") {
+		return
+	}
+	if p, ok := mapVr.Value.(Proc); ok && p.Name == "procMapSeqFast" {
+		return
+	}
 	mapOrig, mapOK := mapVr.Value.(coretypes.Callable)
 	filterOrig, filterOK := filterVr.Value.(coretypes.Callable)
 	takeOrig, takeOK := takeVr.Value.(coretypes.Callable)
 	if !mapOK || !filterOK || !takeOK {
 		return
 	}
-	if p, ok := mapVr.Value.(Proc); ok && p.Name == "procMapSeqFast" {
-		return
-	}
-
 	mapVr.Value = Proc{Name: "procMapSeqFast", Fn: func(args []coretypes.Object) coretypes.Object {
 		if len(args) == 1 {
 			return makeMapTransducer(coretypes.EnsureArgIsCallable(args, 0))
@@ -279,6 +281,6 @@ func maybeOverrideSeqOps() {
 	// The later standard-library setup installs these wrappers after the initial
 	// transducer compatibility layer. Register only these actual runtime values.
 	for _, v := range []*Var{mapVr, filterVr, takeVr} {
-		builtinCompatValues.Store(v, v.Value)
+		registerBuiltinCompat(v)
 	}
 }

@@ -12,12 +12,14 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+	"unsafe"
 
 	corert "github.com/rcarmo/go-joker/v42/core/runtime"
 
@@ -5544,5 +5546,173 @@ func TestAuditTypedInlinePromotionPreservesObjectResults(t *testing.T) {
 				t.Fatal("successful promoted inline result deoptimized the helper")
 			}
 		})
+	}
+}
+
+func testProcCodePointerFn(args []coretypes.Object) coretypes.Object { return args[0] }
+
+func TestProcFnIdentityPtrPreservesCopies(t *testing.T) {
+	topLevel := ProcFn(testProcCodePointerFn)
+	secondTopLevel := ProcFn(testProcCodePointerFn)
+	factory := func(value coretypes.Object) ProcFn {
+		return func([]coretypes.Object) coretypes.Object { return value }
+	}
+	first := factory(coretypes.MakeInt(1))
+	second := factory(coretypes.MakeInt(2))
+
+	for name, fn := range map[string]ProcFn{
+		"top-level-shaped": topLevel,
+		"closure-a":        first,
+		"closure-b":        second,
+		"nil":              nil,
+	} {
+		got := procFnIdentityPtr(fn)
+		want := *(*uintptr)(unsafe.Pointer(&fn))
+		if got != want {
+			t.Errorf("%s code pointer = %#x, want %#x", name, got, want)
+		}
+	}
+	if procFnIdentityPtr(topLevel) != procFnIdentityPtr(secondTopLevel) {
+		t.Fatal("two top-level references did not share a funcval identity")
+	}
+	if procFnIdentityPtr(first) == procFnIdentityPtr(second) {
+		t.Fatal("separate closures from one factory shared a funcval identity")
+	}
+
+	firstProc := Proc{Name: "same", Fn: first}
+	secondProc := Proc{Name: "same", Fn: second}
+	if numericPrimitiveEqual(firstProc, secondProc) {
+		t.Fatal("numeric primitive equality conflated separate closure instances")
+	}
+	copyProc := firstProc
+	if procFnIdentityPtr(copyProc.Fn) != procFnIdentityPtr(firstProc.Fn) || !numericPrimitiveEqual(copyProc, firstProc) {
+		t.Fatal("copying a closure Proc changed function identity")
+	}
+	secondProc.Name = "same"
+	secondProc.Fn = firstProc.Fn
+	if !numericPrimitiveEqual(firstProc, secondProc) {
+		t.Fatal("copied closure Proc did not retain equality")
+	}
+}
+
+func TestCanonicalCoreVarAndProcIdentitySurviveRebinding(t *testing.T) {
+	reduceVar := builtinCoreVars["reduce"]
+	if reduceVar == nil || !canonicalCoreVar(reduceVar, "reduce") {
+		t.Fatal("pre-bound reduce Var was not canonical")
+	}
+	if canonicalCoreVar(&Var{}, "reduce") {
+		t.Fatal("a different Var compared canonical by name or value")
+	}
+
+	addVar := GLOBAL_ENV.CoreNamespace.Resolve("+")
+	original := addVar.Value
+	defer func() { addVar.Value = original }()
+	forged := Proc{Name: "procAdd", Fn: func(args []coretypes.Object) coretypes.Object { return coretypes.MakeInt(99) }}
+	addVar.Value = forged
+	if canonicalCoreCallable("+", forged) {
+		t.Fatal("forged Proc was accepted as canonical")
+	}
+	if canonicalCoreVar(addVar, "+") {
+		t.Fatal("rebound canonical Var retained canonical identity")
+	}
+}
+
+func TestCanonicalCompatProcIdentityAndRegistration(t *testing.T) {
+	rangeVar := GLOBAL_ENV.CoreNamespace.Resolve("range")
+	if rangeVar == nil {
+		t.Fatal("core/range is unavailable")
+	}
+	official := rangeVar.Value.(Proc)
+	if !canonicalCoreProc(official) {
+		t.Fatal("official range wrapper is not registered as canonical")
+	}
+	if !canonicalCoreCallable("range", official) || !canonicalCoreVar(rangeVar, "range") {
+		t.Fatal("official range wrapper is not canonical through its Var")
+	}
+
+	fakeFallback := Proc{Name: "fake-fallback", Fn: func([]coretypes.Object) coretypes.Object { return coretypes.MakeInt(4242) }}
+	impostor := makeRangeFastProc(fakeFallback)
+	if procFnIdentityPtr(official.Fn) == procFnIdentityPtr(impostor.Fn) {
+		t.Fatal("separate range wrapper factories shared a funcval identity")
+	}
+	if numericPrimitiveEqual(official, impostor) || canonicalCoreProc(impostor) || canonicalCoreCallable("range", impostor) {
+		t.Fatal("separate range wrapper closure was accepted as canonical")
+	}
+	defer func() { rangeVar.Value = official }()
+	rangeVar.Value = impostor
+	if canonicalCoreVar(rangeVar, "range") {
+		t.Fatal("range Var accepted an unregistered closure from the same factory")
+	}
+	rangeVar.Value = official
+
+	for _, name := range []string{"map", "filter", "take", "range", "transduce"} {
+		v := GLOBAL_ENV.CoreNamespace.Resolve(name)
+		p, ok := v.Value.(Proc)
+		if !ok {
+			t.Fatalf("%s = %T, want Proc", name, v.Value)
+		}
+		if !canonicalCoreProc(p) {
+			t.Errorf("official %s Proc %q is not registered", name, p.Name)
+		}
+		original := p
+		got := evalTestScript(t, fmt.Sprintf(`(with-redefs [%s (fn [] 4242)] (%s))`, name, name))
+		requireInt(t, got, 4242)
+		if !numericPrimitiveEqual(v.Value, original) {
+			t.Errorf("%s with-redefs did not restore its official value", name)
+		}
+		if restored, ok := v.Value.(Proc); !ok || !canonicalCoreProc(restored) {
+			t.Errorf("%s restored value is not canonical", name)
+		}
+	}
+}
+
+func TestCanonicalCompatReplacementDoesNotReuseFuncvalAddress(t *testing.T) {
+	v := GLOBAL_ENV.CoreNamespace.Resolve("range")
+	original := v.Value
+	defer func() { v.Value = original; registerBuiltinCompat(v) }()
+
+	factory := func(result int) Proc {
+		return Proc{Name: "procRangeTemporary", Fn: func([]coretypes.Object) coretypes.Object { return coretypes.MakeInt(result) }}
+	}
+	registerFirst := func() uintptr {
+		first := factory(1)
+		v.Value = first
+		registerBuiltinCompat(v)
+		if !canonicalCoreProc(first) {
+			t.Fatal("first compatibility Proc was not registered")
+		}
+		return procFnIdentityPtr(first.Fn)
+	}
+	firstPtr := registerFirst()
+	second := factory(2)
+	v.Value = second
+	registerBuiltinCompat(v)
+	runtime.GC()
+	for i := 0; i < 1000; i++ {
+		candidate := factory(i + 3)
+		if procFnIdentityPtr(candidate.Fn) == firstPtr && canonicalCoreProc(candidate) {
+			t.Fatal("superseded closure identity was reused after GC")
+		}
+	}
+}
+
+func TestInstallRangeFastPreservesUserRebinding(t *testing.T) {
+	v := GLOBAL_ENV.CoreNamespace.Resolve("range")
+	original := v.Value.(Proc)
+	defer func() { v.Value = original; registerBuiltinCompat(v) }()
+
+	user := Proc{Name: "user-range", Fn: func([]coretypes.Object) coretypes.Object { return coretypes.MakeInt(4242) }}
+	v.Value = user
+	maybeOverrideRange()
+	if !numericPrimitiveEqual(v.Value, user) {
+		t.Fatal("installing range fast path overwrote a user rebound value")
+	}
+	if canonicalCoreVar(v, "range") || canonicalCoreProc(user) {
+		t.Fatal("user rebound range was marked canonical")
+	}
+	v.Value = original
+	registerBuiltinCompat(v)
+	if !canonicalCoreVar(v, "range") {
+		t.Fatal("restored original range was not canonical")
 	}
 }

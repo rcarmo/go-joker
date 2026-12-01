@@ -294,6 +294,29 @@ func installTransducerCompat() {
 	if ns == nil {
 		return
 	}
+	if transduceVr := ns.Resolve("transduce"); transduceVr != nil {
+		if p, ok := transduceVr.Value.(Proc); ok && p.Name == "procTransduce" && canonicalCoreVar(transduceVr, "transduce") {
+			return
+		}
+	}
+
+	coreVars := []struct {
+		name string
+		vr   *Var
+	}{}
+	for _, name := range []string{"map", "filter", "take", "sequence", "comp", "reduce-kv", "reduced", "reduced?", "ensure-reduced", "unreduced", "completing", "transduce", "eduction"} {
+		if vr := ns.Resolve(name); vr != nil {
+			coreVars = append(coreVars, struct {
+				name string
+				vr   *Var
+			}{name, vr})
+		}
+	}
+	for _, entry := range coreVars {
+		if !canonicalCoreVar(entry.vr, entry.name) {
+			return
+		}
+	}
 
 	// Fix reduce-kv to handle nil coll (returns init)
 	rkvVr := ns.Resolve("reduce-kv")
@@ -313,6 +336,7 @@ func installTransducerCompat() {
 				return origRKV.Call(args)
 			}}
 		}
+		registerBuiltinCompat(rkvVr)
 	}
 
 	// reduced — wraps value in Reduced box
@@ -321,6 +345,7 @@ func installTransducerCompat() {
 		runtimeCheckArity(args, 1, 1)
 		return corert.MakeReduced(args[0])
 	}}
+	registerBuiltinCompat(reducedVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "reduced"), reducedVr)
 
 	// reduced? — type check, no map lookup
@@ -329,6 +354,7 @@ func installTransducerCompat() {
 		runtimeCheckArity(args, 1, 1)
 		return coretypes.MakeBoolean(corert.IsReduced(args[0]))
 	}}
+	registerBuiltinCompat(reducedQVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "reduced?"), reducedQVr)
 
 	// ensure-reduced
@@ -337,6 +363,7 @@ func installTransducerCompat() {
 		runtimeCheckArity(args, 1, 1)
 		return corert.EnsureReduced(args[0])
 	}}
+	registerBuiltinCompat(ensureReducedVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "ensure-reduced"), ensureReducedVr)
 
 	// unreduced — deref a Reduced box (identity if not reduced)
@@ -345,6 +372,7 @@ func installTransducerCompat() {
 		runtimeCheckArity(args, 1, 1)
 		return corert.DerefReduced(args[0])
 	}}
+	registerBuiltinCompat(unreducedVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "unreduced"), unreducedVr)
 
 	// completing — wraps a reducing fn with optional completion step
@@ -377,6 +405,7 @@ func installTransducerCompat() {
 			}
 		}}
 	}}
+	registerBuiltinCompat(completingVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "completing"), completingVr)
 
 	mapVr := ns.Resolve("map")
@@ -441,7 +470,7 @@ func installTransducerCompat() {
 	}}
 
 	for _, v := range []*Var{mapVr, filterVr, takeVr, compVr} {
-		builtinCompatValues.Store(v, v.Value)
+		registerBuiltinCompat(v)
 	}
 
 	// transduce — full 3 and 4-arity support
@@ -468,6 +497,7 @@ func installTransducerCompat() {
 	}}
 	transduceVr := ns.Intern(coretypes.MakeSymbol(STRINGS.Intern, "transduce"))
 	transduceVr.Value = transduceProc
+	registerBuiltinCompat(transduceVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "transduce"), transduceVr)
 
 	// eduction — materializes transducer pipeline into a vector
@@ -510,6 +540,7 @@ func installTransducerCompat() {
 
 		return transduceInternal(xform, conjRF, corecollections.EmptyArrayVector(), collObj)
 	}}
+	registerBuiltinCompat(eductionVr)
 	if eductionVr.Meta == nil {
 		eductionVr.Meta = MakeMeta(nil, "", "42.12.6")
 	}
@@ -532,4 +563,5 @@ func installTransducerCompat() {
 		}
 		return sequenceOrig.Call(args)
 	}}
+	registerBuiltinCompat(sequenceVr)
 }

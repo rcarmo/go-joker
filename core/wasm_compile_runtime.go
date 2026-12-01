@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/binary"
 	"math"
-	"reflect"
 	"runtime"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 
 	"fmt"
 
@@ -103,6 +103,13 @@ func RegisterNumericPrimitive(v *Var) {
 		numericPrimitives.LoadOrStore(v, v.Value)
 	}
 }
+
+// procFnIdentityPtr returns the funcval descriptor pointer copied with a Go
+// function value. Copies share the descriptor; separate closure allocations do not.
+func procFnIdentityPtr(fn func([]coretypes.Object) coretypes.Object) uintptr {
+	return *(*uintptr)(unsafe.Pointer(&fn))
+}
+
 func numericPrimitiveEqual(a coretypes.Object, b interface{}) bool {
 	if a == nil || b == nil {
 		return false
@@ -116,7 +123,7 @@ func numericPrimitiveEqual(a coretypes.Object, b interface{}) bool {
 		return ok && x == y
 	case Proc:
 		y, ok := b.(Proc)
-		return ok && x.Name == y.Name && x.Package == y.Package && reflect.ValueOf(x.Fn).Pointer() == reflect.ValueOf(y.Fn).Pointer()
+		return ok && x.Name == y.Name && x.Package == y.Package && procFnIdentityPtr(x.Fn) == procFnIdentityPtr(y.Fn)
 	}
 	return false
 }

@@ -301,9 +301,37 @@ func assocUsesAccumulator(expr Expr, frame int) bool {
 }
 
 // Original core values are immutable identity anchors, not caches of user functions.
+type builtinProcIdentity struct {
+	name    string
+	pkg     string
+	funcval uintptr
+	fn      func([]coretypes.Object) coretypes.Object
+	owner   *Var
+}
+
+type builtinProcSet struct {
+	identities []*builtinProcIdentity
+}
+
+func (i builtinProcIdentity) matches(p Proc) bool {
+	return i.name == p.Name && i.pkg == p.Package && i.funcval == procFnIdentityPtr(p.Fn)
+}
+
+type builtinValueIdentity struct {
+	kind    byte
+	fn      *Fn
+	proc    *Proc
+	funcval uintptr
+	other   coretypes.Object
+}
+
 var builtinCoreValues map[*Var]coretypes.Object
-var builtinProcValues map[string][]Proc
-var builtinCompatValues sync.Map // *Var -> runtime-installed compatibility wrapper
+var builtinCoreIdentities map[*Var]builtinValueIdentity
+var builtinCoreVars map[string]*Var
+var builtinProcValues map[string][]builtinProcIdentity
+var builtinCompatProcValues sync.Map // string Proc name -> *builtinProcSet
+var builtinCompatProcByVar sync.Map  // *Var -> *builtinProcIdentity
+var builtinCompatValues sync.Map     // *Var -> runtime-installed compatibility wrapper
 var builtinReduceFn *Fn
 var builtinReducerNames map[*Fn]string
 var builtinReducerDeps map[*Fn][]*Var
@@ -311,12 +339,26 @@ var builtinEvenDeps, builtinSquareDeps []*Var
 
 func init() {
 	builtinCoreValues = make(map[*Var]coretypes.Object)
-	builtinProcValues = make(map[string][]Proc)
+	builtinCoreIdentities = make(map[*Var]builtinValueIdentity)
+	builtinCoreVars = make(map[string]*Var)
+	builtinProcValues = make(map[string][]builtinProcIdentity)
 	for _, v := range GLOBAL_ENV.CoreNamespace.mappings {
 		builtinCoreValues[v] = v.Value
-		if p, ok := v.Value.(Proc); ok {
-			builtinProcValues[p.Name] = append(builtinProcValues[p.Name], p)
+		builtinCoreVars[v.name.ToString(false)] = v
+		identity := builtinValueIdentity{other: v.Value}
+		switch value := v.Value.(type) {
+		case *Fn:
+			identity.kind = 1
+			identity.fn = value
+		case *Proc:
+			identity.kind = 2
+			identity.proc = value
+		case Proc:
+			identity.kind = 3
+			identity.funcval = procFnIdentityPtr(value.Fn)
+			builtinProcValues[value.Name] = append(builtinProcValues[value.Name], builtinProcIdentity{name: value.Name, pkg: value.Package, funcval: identity.funcval, fn: value.Fn})
 		}
+		builtinCoreIdentities[v] = identity
 	}
 	builtinReducerNames = make(map[*Fn]string)
 	builtinReducerDeps = make(map[*Fn][]*Var)
@@ -335,10 +377,78 @@ func init() {
 	}
 }
 
-func canonicalCoreCallable(name string, value interface{}) bool {
-	v := GLOBAL_ENV.CoreNamespace.Resolve(name)
+func updateBuiltinCompatProc(name string, owner *Var, add *builtinProcIdentity) {
+	for {
+		current, loaded := builtinCompatProcValues.Load(name)
+		identities := []*builtinProcIdentity(nil)
+		if loaded {
+			identities = current.(*builtinProcSet).identities
+		}
+		next := make([]*builtinProcIdentity, 0, len(identities)+1)
+		for _, existing := range identities {
+			if existing.owner != owner && existing != add {
+				next = append(next, existing)
+			}
+		}
+		if add != nil {
+			next = append(next, add)
+		}
+		updated := &builtinProcSet{identities: next}
+		if !loaded {
+			if _, raced := builtinCompatProcValues.LoadOrStore(name, updated); !raced {
+				return
+			}
+			continue
+		}
+		if builtinCompatProcValues.CompareAndSwap(name, current, updated) {
+			return
+		}
+	}
+}
+
+func registerBuiltinCompat(v *Var) {
 	if v == nil {
+		return
+	}
+	value := v.Value
+	builtinCompatValues.Store(v, value)
+	if previous, ok := builtinCompatProcByVar.Load(v); ok {
+		old := previous.(*builtinProcIdentity)
+		updateBuiltinCompatProc(old.name, v, nil)
+		builtinCompatProcByVar.Delete(v)
+	}
+	p, ok := value.(Proc)
+	if !ok {
+		return
+	}
+	identity := &builtinProcIdentity{name: p.Name, pkg: p.Package, funcval: procFnIdentityPtr(p.Fn), fn: p.Fn, owner: v}
+	builtinCompatProcByVar.Store(v, identity)
+	updateBuiltinCompatProc(identity.name, v, identity)
+}
+
+func canonicalCoreVar(vr *Var, names ...string) bool {
+	if vr == nil {
 		return false
+	}
+	name := ""
+	if len(names) > 0 {
+		name = names[0]
+	} else {
+		name = vr.name.ToString(false)
+	}
+	expected := builtinCoreVars[name]
+	if expected == nil {
+		return canonicalCoreCallable(name, vr.Value)
+	}
+	return vr == expected && (builtinValueUnchanged(vr) || builtinCompatUnchanged(vr))
+}
+func canonicalCoreCallable(name string, value interface{}) bool {
+	v := builtinCoreVars[name]
+	if v == nil {
+		v = GLOBAL_ENV.CoreNamespace.Resolve(name)
+		if v == nil {
+			return false
+		}
 	}
 	if numericPrimitiveEqual(builtinCoreValues[v], value) {
 		return true
@@ -348,10 +458,44 @@ func canonicalCoreCallable(name string, value interface{}) bool {
 	}
 	return false
 }
+func builtinCompatUnchanged(v *Var) bool {
+	compat, ok := builtinCompatValues.Load(v)
+	return ok && numericPrimitiveEqual(compat.(coretypes.Object), v.Value)
+}
+func builtinValueUnchanged(v *Var) bool {
+	expected, ok := builtinCoreIdentities[v]
+	if !ok {
+		return numericPrimitiveEqual(builtinCoreValues[v], v.Value)
+	}
+	switch expected.kind {
+	case 1:
+		actual, ok := v.Value.(*Fn)
+		return ok && actual == expected.fn
+	case 2:
+		actual, ok := v.Value.(*Proc)
+		return ok && actual == expected.proc
+	case 3:
+		actual, ok := v.Value.(Proc)
+		if !ok {
+			return false
+		}
+		original, ok := expected.other.(Proc)
+		return ok && actual.Name == original.Name && actual.Package == original.Package && procFnIdentityPtr(actual.Fn) == expected.funcval
+	default:
+		return numericPrimitiveEqual(expected.other, v.Value)
+	}
+}
 func canonicalCoreProc(p Proc) bool {
 	for _, original := range builtinProcValues[p.Name] {
-		if numericPrimitiveEqual(original, p) {
+		if original.matches(p) {
 			return true
+		}
+	}
+	if current, ok := builtinCompatProcValues.Load(p.Name); ok {
+		for _, original := range current.(*builtinProcSet).identities {
+			if original.matches(p) {
+				return true
+			}
 		}
 	}
 	return false
@@ -369,7 +513,7 @@ func coreDependencyVars(names ...string) []*Var {
 }
 func coreDependenciesUnchanged(deps []*Var) bool {
 	for _, v := range deps {
-		if v == nil || !numericPrimitiveEqual(builtinCoreValues[v], v.Value) {
+		if v == nil || !builtinValueUnchanged(v) {
 			return false
 		}
 	}
@@ -481,6 +625,9 @@ func maybeOverrideRange() {
 	if rangeVr == nil {
 		return
 	}
+	if !canonicalCoreVar(rangeVr, "range") {
+		return
+	}
 	if p, ok := rangeVr.Value.(Proc); ok && p.Name == "procRangeFast" {
 		return
 	}
@@ -489,7 +636,12 @@ func maybeOverrideRange() {
 		return
 	}
 
-	rangeVr.Value = Proc{Name: "procRangeFast", Fn: func(args []coretypes.Object) coretypes.Object {
+	rangeVr.Value = makeRangeFastProc(origRange)
+	registerBuiltinCompat(rangeVr)
+}
+
+func makeRangeFastProc(origRange coretypes.Callable) Proc {
+	return Proc{Name: "procRangeFast", Fn: func(args []coretypes.Object) coretypes.Object {
 		switch len(args) {
 		case 1:
 			if end, ok := args[0].(coretypes.Int); ok {
@@ -512,5 +664,4 @@ func maybeOverrideRange() {
 		}
 		return origRange.Call(args)
 	}}
-	builtinCompatValues.Store(rangeVr, rangeVr.Value)
 }
