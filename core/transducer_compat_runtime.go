@@ -318,6 +318,26 @@ func installTransducerCompat() {
 		}
 	}
 
+	// Do not install any helpers until the source core is available. The
+	// bootstrap generator starts with only native seed Vars.
+	mapVr := ns.Resolve("map")
+	filterVr := ns.Resolve("filter")
+	takeVr := ns.Resolve("take")
+	sequenceVr := ns.Resolve("sequence")
+	compVr := ns.Resolve("comp")
+	if mapVr == nil || filterVr == nil || takeVr == nil || sequenceVr == nil || compVr == nil {
+		return
+	}
+
+	mapOrig, mapOK := mapVr.Value.(coretypes.Callable)
+	filterOrig, filterOK := filterVr.Value.(coretypes.Callable)
+	takeOrig, takeOK := takeVr.Value.(coretypes.Callable)
+	sequenceOrig, sequenceOK := sequenceVr.Value.(coretypes.Callable)
+	compOrig, compOK := compVr.Value.(coretypes.Callable)
+	if !mapOK || !filterOK || !takeOK || !sequenceOK || !compOK {
+		return
+	}
+
 	// Fix reduce-kv to handle nil coll (returns init)
 	rkvVr := ns.Resolve("reduce-kv")
 	if rkvVr != nil {
@@ -407,24 +427,6 @@ func installTransducerCompat() {
 	}}
 	registerBuiltinCompat(completingVr)
 	referToUser(coretypes.MakeSymbol(STRINGS.Intern, "completing"), completingVr)
-
-	mapVr := ns.Resolve("map")
-	filterVr := ns.Resolve("filter")
-	takeVr := ns.Resolve("take")
-	sequenceVr := ns.Resolve("sequence")
-	compVr := ns.Resolve("comp")
-	if mapVr == nil || filterVr == nil || takeVr == nil || sequenceVr == nil || compVr == nil {
-		return
-	}
-
-	mapOrig, mapOK := mapVr.Value.(coretypes.Callable)
-	filterOrig, filterOK := filterVr.Value.(coretypes.Callable)
-	takeOrig, takeOK := takeVr.Value.(coretypes.Callable)
-	sequenceOrig, sequenceOK := sequenceVr.Value.(coretypes.Callable)
-	compOrig, compOK := compVr.Value.(coretypes.Callable)
-	if !mapOK || !filterOK || !takeOK || !sequenceOK || !compOK {
-		return
-	}
 
 	// map transducer arity: (map f) returns a transducer
 	mapVr.Value = Proc{Name: "procMapXfCompat", Fn: func(args []coretypes.Object) coretypes.Object {

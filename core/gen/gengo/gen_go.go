@@ -20,7 +20,8 @@ type GenGo struct {
 	Statics        *[]string
 	Runtime        *[]string
 	Generated      map[interface{}]interface{} // key{reflect.Value} => map{string} that is the generated name of the var; else key{name} => map{obj}
-	TypeToStringFn func(string) string         // Convert stringize reflect.Type to how generate code will refer to it
+	TypeToStringFn func(reflect.Type) string   // Render a type in generated Go source.
+	SkipFieldFn    func(reflect.Value, reflect.StructField) bool
 	KeySortFn      func(keys []reflect.Value)
 	FieldSortFn    func(members []string)
 	WhereFn        func() string
@@ -174,6 +175,9 @@ func (g *GenGo) fields(target string, name string, obj interface{}) (members []s
 	numMembers := v.NumField()
 	for i := 0; i < numMembers; i++ {
 		vtf := vt.Field(i)
+		if g.SkipFieldFn != nil && g.SkipFieldFn(v, vtf) {
+			continue
+		}
 		vf := v.Field(i)
 		val := g.value(fmt.Sprintf("%s.%s%s", target, vtf.Name, g.assertValueType(target, vtf.Name, vtf.Type, vf)), vtf.Type, vf)
 		if val == "" {
@@ -259,7 +263,7 @@ func (g *GenGo) assertValueType(target, name string, valueType reflect.Type, r r
 }
 
 func (g *GenGo) valueTypeToStringFn(v reflect.Value) string {
-	return g.TypeToStringFn(v.Type().String())
+	return g.TypeToStringFn(v.Type())
 }
 
 func joinMembers(members []string) string {

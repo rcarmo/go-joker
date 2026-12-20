@@ -159,7 +159,9 @@ When Joker is built (via the `run.sh` script), `go generate ./...` is first run.
 //go:generate go run -tags gen_code gen/codegen/main.go
 ```
 
-This line builds and runs `core/gen/codegen/gen_code.go`, which finds, in the `CoreSourceFiles` array defined near the top of `core/gen/codegen/gen_code.go`, a list of files (in `core/data/`) to be processed.
+The generator in `core/gen/codegen/main.go` processes files in the order listed by `CoreSourceFiles`.
+
+Run `make bootstrap-regeneration-check` before replacing the generated bootstrap. It generates two copies in scratch directories, checks that they match byte for byte, and uses a Go overlay to run runtime tests and the linter, flag, eval and formatter fixtures without overwriting tracked files.
 
 As explained in the block comment just above the `var CoreSourceFiles []...` definition, the files must be ordered so any given file depends solely on files (namespaces) defined above it (earlier in the array).
 

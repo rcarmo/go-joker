@@ -4,40 +4,43 @@
 package main
 
 import (
-	core "github.com/rcarmo/go-joker/v42/core"
-	types "github.com/rcarmo/go-joker/v42/core/types"
+	"reflect"
 	"testing"
+
+	core "github.com/rcarmo/go-joker/v42/core"
+	corert "github.com/rcarmo/go-joker/v42/core/runtime"
+	types "github.com/rcarmo/go-joker/v42/core/types"
+	collections "github.com/rcarmo/go-joker/v42/core/types/collections"
+	corestr "github.com/rcarmo/go-joker/v42/core/types/string"
 )
 
-func TestCoreTypeStringMapsMovedRuntimeTypes(t *testing.T) {
-	tests := map[string]string{
-		"Atom":      "corert.Atom",
-		"*Atom":     "*corert.Atom",
-		"[]Atom":    "[]corert.Atom",
-		"Channel":   "corert.ObjectChannel",
-		"*Channel":  "*corert.ObjectChannel",
-		"[]Channel": "[]corert.ObjectChannel",
-	}
-	for input, want := range tests {
-		if got := coreTypeString(input); got != want {
-			t.Fatalf("coreTypeString(%q) = %q, want %q", input, got, want)
+func TestCoreTypeStringMapsMovedTypes(t *testing.T) {
+	env := &GenEnv{StaticImport: NewImports()}
+	for typ, want := range map[reflect.Type]string{
+		reflect.TypeFor[corestr.Pool]():                   "corestr.Pool",
+		reflect.TypeFor[map[string]*string]():            "map[string]*string",
+		reflect.TypeFor[[]*corert.Atom]():                 "[]*corert.Atom",
+		reflect.TypeFor[*corert.ObjectChannel]():          "*corert.ObjectChannel",
+		reflect.TypeFor[*collections.ArrayMap]():          "*corecollections.ArrayMap",
+		reflect.TypeFor[[]collections.PersistentVector](): "[]corecollections.PersistentVector",
+		reflect.TypeFor[map[*string]*types.Type]():        "map[*string]*coretypes.Type",
+		reflect.TypeFor[[]core.Expr]():                    "[]Expr",
+	} {
+		if got := env.typeString(typ); got != want {
+			t.Fatalf("typeString(%s) = %q, want %q", typ, got, want)
 		}
 	}
 }
 
-func TestCoreTypeStringMapsMovedCollectionTypes(t *testing.T) {
-	tests := map[string]string{
-		"ArrayMap":           "corecollections.ArrayMap",
-		"*ArrayMap":          "*corecollections.ArrayMap",
-		"[]PersistentVector": "[]corecollections.PersistentVector",
-		"*ArrayMapSeq":       "*corecollections.ArrayMapSeq",
-		"[]VectorRSeq":       "[]corecollections.VectorRSeq",
-		"*StringSeq":         "*StringSeq",
-		"*Keyword":           "*coretypes.Keyword",
-	}
-	for input, want := range tests {
-		if got := coreTypeString(input); got != want {
-			t.Fatalf("coreTypeString(%q) = %q, want %q", input, got, want)
+func TestBootstrapNativeVarMetadata(t *testing.T) {
+	for _, name := range []string{"list__", "cons__"} {
+		vr := core.GLOBAL_ENV.CoreNamespace.Resolve(name)
+		if vr == nil || vr.GetMeta() == nil {
+			t.Fatalf("missing bootstrap metadata for %s", name)
+		}
+		ok, got := vr.GetMeta().Get(types.MakeKeyword(core.STRINGS.Intern, "name"))
+		if !ok || !got.Equals(types.MakeSymbol(core.STRINGS.Intern, name)) {
+			t.Fatalf("metadata name for %s: %v", name, got)
 		}
 	}
 }

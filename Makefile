@@ -135,6 +135,7 @@ help:
 	@echo "  make pretag-check   # release-check plus optional browser smoke"
 	@echo "  make generated-check # Verify generated-file boundary guardrails"
 	@echo "  make generated-bootstrap-check # Verify generated bootstrap manifest equivalence"
+	@echo "  make bootstrap-regeneration-check # Regenerate twice and test the resulting CLI in scratch"
 	@echo "  make import-identity-check # Verify internal imports use github.com/rcarmo/go-joker/v42"
 	@echo "  make non-goals-check # Verify explicit non-goals remain documented"
 	@echo "  make layout-check    # Verify top-level refactor layout invariants"
@@ -330,6 +331,10 @@ generated-check:
 
 generated-bootstrap-check:
 	$(GO_TEST) ./core ./core/generated -- -run 'TestGeneratedCoreSourceManifestRows|TestGeneratedCoreNamespacesHelper|TestGeneratedCoreNamespacesDriveCoreNamespaceVar' -count=$(TEST_COUNT)
+
+.PHONY: bootstrap-regeneration-check
+bootstrap-regeneration-check:
+	bash tests/bootstrap_regeneration_check.sh
 
 import-identity-check:
 	tests/import_identity_guard.sh .
@@ -661,7 +666,7 @@ format-public-types:
 
 .PHONY: public-types-generator-test
 public-types-generator-test:
-	$(GO_TEST) ./core/gen/codegen -- -tags gen_code -run 'TestCoreTypeString|TestPublicTypeGeneratorMetadata' -count=1
+	$(GO_TEST) ./core/gen/codegen -- -tags gen_code -run 'TestCoreTypeString|TestBootstrapNativeVarMetadata|TestPublicTypeGeneratorMetadata' -count=1
 
 .PHONY: profile-public-types public-type-cli-smoke
 profile-public-types: export PROFILE_TESTS=1

@@ -80,6 +80,7 @@ This keeps generated output data-oriented and avoids importing root `core` from 
 ## Guardrails
 
 - `make generated-check` remains mandatory from `make docs-check`.
-- Regenerated output must be reproducible.
-- Namespace/docs behavior must remain covered by docs generation and parity checks.
+- `make bootstrap-regeneration-check` generates the bootstrap twice, compares the outputs byte for byte, and tests the replacement with a Go overlay before any tracked files change.
+- Serialize source state, not runtime caches or native closures. Runtime initializers reinstall the native Vars omitted from generated output; the generator must reject unsupported procedure references rather than invent Go symbols.
+- Namespace and documentation behaviour must remain covered by `make docs-verify` and runtime parity checks.
 - Generated payload accessors should return fresh data slices where callers receive mutable structs; `core/generated` tests guard this for the source manifest. Binary payload data is currently exposed as read-only-by-contract byte slices consumed immediately by root `core`.

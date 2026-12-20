@@ -407,13 +407,29 @@ func init() {
 
 // ---- procs_slow_init.go ----
 
-var privateMeta coretypes.Map = corecollections.EmptyArrayMap().Assoc(KEYWORDS.private, coretypes.Boolean{B: true}).(coretypes.Map)
+// Source names of the procs declared in the bootstrap seed. Procedures
+// registered by the runtime are installed again after generated init.
+var bootstrapProcs = map[string]Proc{}
+
+func IsBootstrapProc(p Proc) bool {
+	seed, ok := bootstrapProcs[p.Name]
+	return ok && SameBootstrapProc(seed, p)
+}
+
+// SameBootstrapProc checks function identity, not merely the entry point
+// shared by distinct instances of a closure.
+func SameBootstrapProc(p, q Proc) bool {
+	return numericPrimitiveEqual(p, q)
+}
 
 func intern(name string, proc ProcFn, procName string) {
+	p := Proc{Fn: proc, Name: procName}
+	bootstrapProcs[procName] = p
 	vr := GLOBAL_ENV.CoreNamespace.Intern(coretypes.MakeSymbol(STRINGS.Intern, name))
-	vr.Value = Proc{Fn: proc, Name: procName}
+	vr.Value = p
 	vr.isPrivate = true
-	vr.Meta = privateMeta
+	// Native metadata initialization adds each var's own name and namespace.
+	vr.Meta = corecollections.EmptyArrayMap().Plus(KEYWORDS.private, coretypes.Boolean{B: true})
 }
 
 func init() {
@@ -623,7 +639,9 @@ func init() {
 		{"transient?", procIsTransient, "procIsTransient"},
 	} {
 		vr := ns.Intern(coretypes.MakeSymbol(STRINGS.Intern, r.name))
-		vr.Value = Proc{Fn: r.fn, Name: r.pname}
+		p := Proc{Fn: r.fn, Name: r.pname}
+		vr.Value = p
+		bootstrapProcs[r.pname] = p
 	}
 }
 
@@ -722,6 +740,8 @@ func init() {
 		VectorSeq:     typeBuilder().RegisterReference("corecollections.VectorSeq", (*corecollections.VectorSeq)(nil), ""),
 		StringSeq:     typeBuilder().RegisterReference("StringSeq", (*corestr.StringSeq)(nil), ""),
 	}
+	// Keep the legacy type registry key emitted by the existing bootstrap.
+	TYPES.Register(STRINGS.Intern("vector"), TYPE.Vector)
 	installPublicTypeNames()
 	coretypes.RuntimeTypes = &TYPE
 	coretypes.RuntimeNil = NIL
