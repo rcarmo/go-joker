@@ -1,5 +1,4 @@
 // Synchronise arithmetic documentation only, without serialising runtime objects.
-// The full bootstrap generator predates extracted generic collection packages.
 // Refuse unexpected source/bootstrap shapes rather than changing executable data.
 import { readFileSync, writeFileSync } from 'node:fs';
 
