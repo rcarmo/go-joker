@@ -11748,7 +11748,9 @@ var collections_DOT_ArrayMap_NUM_129 corecollections.ArrayMap = corecollections.
 			I: 13,
 		},
 		coretypes.MakeKeywordFromKeys(nil, &s_incremental),
-		coretypes.Int{},
+		coretypes.Int{
+			I: 1,
+		},
 	},
 }
 var var_NS_joker_DOT_core_NAME__STAR_joker_DASH_version_STAR_ Var = Var{
